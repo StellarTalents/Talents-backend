@@ -1,6 +1,6 @@
 import {
   Injectable, NotFoundException, ForbiddenException, Logger,
-  BadRequestException, GoneException,
+  GoneException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../../common/prisma/prisma.service';

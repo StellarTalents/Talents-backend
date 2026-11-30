@@ -62,7 +62,7 @@ export class DataExportController {
   @ApiOperation({ summary: 'List your data export requests' })
   listMyExports(
     @CurrentUser('id') userId: string,
-    @Query() query: QueryExportHistoryDto,
+    @Query() _query: QueryExportHistoryDto,
   ) {
     return this.dataExportService.listMyExports(userId);
   }

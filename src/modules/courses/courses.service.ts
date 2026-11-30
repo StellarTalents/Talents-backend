@@ -99,7 +99,7 @@ export class CoursesService {
   // APPROVE / REJECT (admin)
   // ----------------------------------------------------------
 
-  async approve(courseId: string, adminId: string) {
+  async approve(courseId: string, _adminId: string) {
     const course = await this.findOne(courseId);
     if (course.status !== CourseStatus.PENDING) {
       throw new ForbiddenException('Only PENDING courses can be approved');
@@ -286,7 +286,7 @@ export class CoursesService {
   }
 
   async updateStats(courseId: string, delta: { enrollments?: number; revenue?: number }) {
-    const course = await this.findOne(courseId);
+    await this.findOne(courseId);
     return this.prisma.course.update({
       where: { id: courseId },
       data: {
