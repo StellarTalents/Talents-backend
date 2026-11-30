@@ -6,7 +6,7 @@ import { PrismaClient } from '@prisma/client';
  * Prisma's PostgreSQL connection pool is configured through the datasource URL.
  * Environment defaults can be overridden by explicit URL parameters.
  */
-export function configuredDatabaseUrl(raw = process.env.DATABASE_URL): string | undefined {
+export function configuredDatabaseUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   const url = new URL(raw);
   if (!url.searchParams.has('connection_limit')) {
@@ -27,7 +27,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
-    const url = configuredDatabaseUrl();
+    const url = configuredDatabaseUrl(process.env.DATABASE_URL);
     super(url ? { datasources: { db: { url } } } : {});
   }
 
