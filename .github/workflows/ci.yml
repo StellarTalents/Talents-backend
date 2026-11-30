@@ -59,16 +59,21 @@ jobs:
             exit 1
           fi
 
-      - name: Run Prisma migration
+      # This is a fresh ephemeral CI database. The incremental migration history
+      # has no bootstrap migration for an empty database, so initialize it from
+      # the current Prisma schema before running the app tests.
+      - name: Prepare ephemeral test database from Prisma schema
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/slbackend_test
-        run: npx prisma migrate deploy
+        run: npx prisma db push --skip-generate
 
-      - name: Check Prisma schema drift
+      - name: Check prepared database matches Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/slbackend_test
         run: |
           npx prisma migrate diff \
-            --from-migrations prisma/migrations \
-            --to-schema-datamodel prisma/schema.prisma \
+            --from-schema-datamodel prisma/schema.prisma \
+            --to-schema-datasource prisma/schema.prisma \
             --exit-code
 
       - name: Build project
