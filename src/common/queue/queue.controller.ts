@@ -26,15 +26,14 @@ export class QueueController {
   @Get('dead-letter')
   @ApiOperation({ summary: 'List permanently-failed (dead-letter) jobs across queues' })
   getDeadLetterJobs() {
-    return this.queueService.getDeadLetterJobs();
+    return this.queueService.listDeadLetterJobs();
   }
 
   @Post('dead-letter/:queueName/:id/requeue')
   @ApiOperation({ summary: 'Manually requeue a permanently-failed job' })
   requeueDeadLetterJob(
-    @Param('queueName') queueName: string,
     @Param('id') jobId: string,
   ) {
-    return this.queueService.requeueDeadLetterJob(queueName, jobId);
+    return this.queueService.requeueDeadLetterJob(jobId);
   }
 }

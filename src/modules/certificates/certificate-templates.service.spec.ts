@@ -21,7 +21,7 @@ const makeRawTemplate = (overrides: Partial<Record<string, unknown>> = {}) => ({
   name: 'Default Template',
   category: 'Programming',
   branding: {
-    organizationName: 'SorobanLard',
+    organizationName: 'StellarTalents',
     primaryColor: '#1A365D',
   },
   layout: {
@@ -343,7 +343,7 @@ describe('CertificateTemplatesService', () => {
   describe('validateRequiredFields', () => {
     it('returns valid:true when all required fields are present', () => {
       const config: Pick<CertificateTemplateConfig, 'branding' | 'layout' | 'signatures'> = {
-        branding: { organizationName: 'SorobanLard', primaryColor: '#1A365D' },
+        branding: { organizationName: 'StellarTalents', primaryColor: '#1A365D' },
         layout: {
           orientation: 'LANDSCAPE',
           titleText: 'Certificate of Completion',

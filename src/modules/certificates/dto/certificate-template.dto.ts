@@ -21,7 +21,7 @@ import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 const HEX_COLOR = /^#([0-9A-Fa-f]{6})$/;
 
 export class CertificateBrandingDto {
-  @ApiPropertyOptional({ example: 'SorobanLard Academy', description: 'Organization name printed on the certificate' })
+  @ApiPropertyOptional({ example: 'StellarTalents Academy', description: 'Organization name printed on the certificate' })
   @IsOptional()
   @IsString()
   @IsNotEmpty()

@@ -155,7 +155,7 @@ Example payload (`push` event, abridged):
   "before": "6113728f27ae82c7b1a177c8d03f9e96e0adf246",
   "after": "9f5a2c1d7e3b4a6c8d0e2f1a3b5c7d9e1f3a5c7b",
   "repository": {
-    "full_name": "SorobanLard/SLBackend",
+    "full_name": "StellarTalents/SLBackend",
     "default_branch": "main"
   },
   "pusher": {

@@ -6,7 +6,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { InvoicesService } from '../invoices/invoices.service';
 import { ReferralsService } from '../referrals/referrals.service';
-import { NotificationType, Prisma } from '@prisma/client';
+import { EnrollmentStatus, NotificationType, Prisma } from '@prisma/client';
 import { FraudDetectionService } from './fraud-detection.service';
 import { DripScheduleService } from '../lessons/drip-schedule.service';
 
@@ -233,7 +233,122 @@ export class EnrollmentsService {
     return count > 0;
   }
 
-  // ----------------------------------------------------------
- 
+  async findByCourse(courseId: string, page = 1, limit = 20) {
+    const where = { courseId };
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.enrollment.findMany({
+        where,
+        include: {
+          student: { select: { id: true, name: true, email: true, avatarUrl: true } },
+        },
+        orderBy: { enrolledAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.enrollment.count({ where }),
+    ]);
+    return { data, meta: { total, page, limit } };
+  }
 
-/* … truncated 4549 chars — edit only what you need near the top … */
+  async checkPrerequisites(studentId: string, courseId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      include: {
+        prerequisites: {
+          include: { prerequisite: { select: { id: true, title: true } } },
+          orderBy: { prerequisite: { title: 'asc' } },
+        },
+      },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+
+    const prerequisites = course.prerequisites.map((link) => link.prerequisite);
+    if (prerequisites.length === 0) {
+      return { eligible: true, completed: [], missing: [] };
+    }
+
+    const completedEnrollments = await this.prisma.enrollment.findMany({
+      where: {
+        studentId,
+        courseId: { in: prerequisites.map((prerequisite) => prerequisite.id) },
+        status: EnrollmentStatus.COMPLETED,
+      },
+      select: { courseId: true },
+    });
+    const completedIds = new Set(completedEnrollments.map((enrollment) => enrollment.courseId));
+    const completed = prerequisites.filter((prerequisite) => completedIds.has(prerequisite.id));
+    const missing = prerequisites.filter((prerequisite) => !completedIds.has(prerequisite.id));
+
+    return { eligible: missing.length === 0, completed, missing };
+  }
+
+  async upsertFromBackup(input: {
+    id?: string;
+    studentId: string;
+    courseId: string;
+    amountPaid: number;
+    txHash?: string;
+    status?: EnrollmentStatus;
+    progressPercent?: number;
+    completedAt?: Date | null;
+    enrolledAt?: Date;
+    mode: 'create' | 'overwrite' | 'merge';
+  }) {
+    const existing = await this.prisma.enrollment.findUnique({
+      where: {
+        studentId_courseId: {
+          studentId: input.studentId,
+          courseId: input.courseId,
+        },
+      },
+    });
+
+    if (existing && input.mode === 'create') {
+      return { action: 'skipped' as const, enrollment: existing };
+    }
+
+    if (existing) {
+      const isMerge = input.mode === 'merge';
+      const progressPercent = isMerge
+        ? Math.max(existing.progressPercent, input.progressPercent ?? 0)
+        : input.progressPercent ?? 0;
+      const status = isMerge
+        ? existing.status === EnrollmentStatus.COMPLETED || input.status === EnrollmentStatus.COMPLETED
+          ? EnrollmentStatus.COMPLETED
+          : input.status ?? existing.status
+        : input.status ?? EnrollmentStatus.ACTIVE;
+      const enrollment = await this.prisma.enrollment.update({
+        where: { id: existing.id },
+        data: {
+          amountPaid: isMerge ? existing.amountPaid : input.amountPaid,
+          txHash: isMerge ? existing.txHash ?? input.txHash ?? null : input.txHash ?? null,
+          status,
+          progressPercent,
+          completedAt: isMerge
+            ? existing.completedAt ?? input.completedAt ?? null
+            : input.completedAt ?? null,
+          enrolledAt: isMerge ? existing.enrolledAt : input.enrolledAt ?? existing.enrolledAt,
+        },
+      });
+      return {
+        action: isMerge ? 'merged' as const : 'overwritten' as const,
+        enrollment,
+      };
+    }
+
+    const enrollment = await this.prisma.enrollment.create({
+      data: {
+        ...(input.id ? { id: input.id } : {}),
+        studentId: input.studentId,
+        courseId: input.courseId,
+        amountPaid: input.amountPaid,
+        txHash: input.txHash ?? null,
+        status: input.status ?? EnrollmentStatus.ACTIVE,
+        progressPercent: input.progressPercent ?? 0,
+        completedAt: input.completedAt ?? null,
+        enrolledAt: input.enrolledAt,
+      },
+    });
+    return { action: 'created' as const, enrollment };
+  }
+}

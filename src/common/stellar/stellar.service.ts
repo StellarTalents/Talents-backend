@@ -50,7 +50,7 @@ export class StellarService implements OnModuleInit {
       networkName === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
 
     this.logger.log(`Stellar connected to ${networkName} (${rpcUrl})`);
-    this.logger.log(`SorobanLard contract: ${this.contractId}`);
+    this.logger.log(`StellarTalents contract: ${this.contractId}`);
   }
 
   // ----------------------------------------------------------
@@ -103,7 +103,7 @@ export class StellarService implements OnModuleInit {
   // ----------------------------------------------------------
 
   /**
-   * Fetch SorobanLard contract events from a given ledger.
+   * Fetch StellarTalents contract events from a given ledger.
    * Called every 5 seconds by EventsService.
    */
   async fetchContractEvents(

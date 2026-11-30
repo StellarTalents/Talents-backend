@@ -20,16 +20,19 @@ describe('EventsService', () => {
     },
     course: {
       update: jest.fn(),
+      updateMany: jest.fn(),
       findUnique: jest.fn(),
     },
     enrollment: {
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       findUnique: jest.fn(),
     },
     certificate: {
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       findUnique: jest.fn(),
     },
     user: {
@@ -63,12 +66,15 @@ describe('EventsService', () => {
     mockPrisma.eventPollerCheckpoint.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.chainEvent.create.mockResolvedValue({});
     mockPrisma.course.update.mockResolvedValue({});
+    mockPrisma.course.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.course.findUnique.mockResolvedValue({ id: 'COURSE-1' });
     mockPrisma.enrollment.create.mockResolvedValue({});
     mockPrisma.enrollment.update.mockResolvedValue({});
+    mockPrisma.enrollment.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.enrollment.findUnique.mockResolvedValue({ id: 'ENROLL-1' });
     mockPrisma.certificate.create.mockResolvedValue({});
     mockPrisma.certificate.update.mockResolvedValue({});
+    mockPrisma.certificate.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.certificate.findUnique.mockResolvedValue({ id: 'CERT-1' });
     mockPrisma.user.findUnique.mockResolvedValue({ id: 'USER-1' });
     mockPrisma.user.update.mockResolvedValue({});
@@ -272,19 +278,17 @@ describe('EventsService', () => {
   });
 
   describe('processEvent — dispatch', () => {
-    const baseEvent = (name: string, value: string, txHash = 'tx-1') => ({
+    const baseEvent = (name: string, value: unknown, txHash = 'tx-1') => ({
       ledger: 101,
       topic: [name],
       value,
       txHash,
     });
 
-    it('handles course_registered by updating the course', async () => {
+    it('handles course_registered without duplicating the backend course record', async () => {
       await service.processEvent(baseEvent('course_registered', 'COURSE-1'));
 
-      expect(mockPrisma.course.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'COURSE-1' } }),
-      );
+      expect(mockPrisma.course.update).not.toHaveBeenCalled();
     });
 
     it('handles course_approved by updating the course', async () => {
@@ -298,45 +302,50 @@ describe('EventsService', () => {
     it('handles course_paused by updating the course', async () => {
       await service.processEvent(baseEvent('course_paused', 'COURSE-1'));
 
-      expect(mockPrisma.course.update).toHaveBeenCalledWith(
+      expect(mockPrisma.course.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'COURSE-1' } }),
       );
     });
 
-    it('handles course_archived by updating the course', async () => {
+    it('handles course_archived by updating the course status', async () => {
       await service.processEvent(baseEvent('course_archived', 'COURSE-1'));
 
-      expect(mockPrisma.course.update).toHaveBeenCalledWith(
+      expect(mockPrisma.course.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'COURSE-1' } }),
       );
     });
 
-    it('handles student_enrolled by creating an enrollment', async () => {
-      await service.processEvent(baseEvent('student_enrolled', 'COURSE-1'));
+    it('handles student_enrolled by synchronizing the course enrollment count', async () => {
+      await service.processEvent(baseEvent('student_enrolled', ['COURSE-1', 'G_STUDENT', 25]));
 
-      expect(mockPrisma.enrollment.create).toHaveBeenCalled();
+      expect(mockPrisma.course.updateMany).toHaveBeenCalledWith({
+        where: { id: 'COURSE-1' },
+        data: { totalEnrollments: { increment: 1 } },
+      });
     });
 
     it('handles course_completed by updating the enrollment', async () => {
-      await service.processEvent(baseEvent('course_completed', 'COURSE-1'));
+      await service.processEvent(baseEvent('course_completed', ['COURSE-1', 'G_STUDENT']));
 
-      expect(mockPrisma.enrollment.update).toHaveBeenCalled();
+      expect(mockPrisma.enrollment.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: { studentId: 'USER-1', courseId: 'COURSE-1' },
+      }));
     });
 
-    it('handles certificate_issued by creating a certificate and notifying the student', async () => {
-      await service.processEvent(baseEvent('certificate_issued', 'COURSE-1'));
+    it('handles certificate_issued by syncing its txHash and notifying the student', async () => {
+      await service.processEvent(baseEvent('certificate_issued', ['CERT-1', 'G_STUDENT', 'COURSE-1']));
 
-      expect(mockPrisma.certificate.create).toHaveBeenCalled();
+      expect(mockPrisma.certificate.updateMany).toHaveBeenCalled();
       expect(mockNotifications.notifyUser).toHaveBeenCalled();
     });
 
     it('handles certificate_revoked by setting the revoked flag', async () => {
       await service.processEvent(baseEvent('certificate_revoked', 'CERT-1'));
 
-      expect(mockPrisma.certificate.update).toHaveBeenCalledWith(
+      expect(mockPrisma.certificate.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'CERT-1' },
-          data: expect.objectContaining({ revoked: true }),
+          data: expect.objectContaining({ isRevoked: true }),
         }),
       );
     });
@@ -359,7 +368,7 @@ describe('EventsService', () => {
   });
 
   describe('processEvent — handler error branches', () => {
-    const baseEvent = (name: string, value: string, txHash = 'tx-1') => ({
+    const baseEvent = (name: string, value: unknown, txHash = 'tx-1') => ({
       ledger: 101,
       topic: [name],
       value,
@@ -368,7 +377,7 @@ describe('EventsService', () => {
 
     it('catches and logs a prisma.course.update rejection', async () => {
       const loggerSpy = jest
-        .spyOn(Logger.prototype, 'error')
+        .spyOn(Logger.prototype, 'warn')
         .mockImplementation(() => undefined);
       mockPrisma.course.update.mockRejectedValue(new Error('update failed'));
 
@@ -381,22 +390,21 @@ describe('EventsService', () => {
     });
 
     it('notifies the student and records the txHash on certificate_issued', async () => {
-      mockPrisma.certificate.create.mockResolvedValue({
-        id: 'CERT-1',
-        studentId: 'USER-1',
-      });
-
       await service.processEvent(
-        baseEvent('certificate_issued', 'COURSE-1', 'tx-abc'),
+        baseEvent('certificate_issued', ['CERT-1', 'G_STUDENT', 'COURSE-1'], 'tx-abc'),
       );
 
       expect(mockNotifications.notifyUser).toHaveBeenCalledWith(
         'USER-1',
         expect.anything(),
+        expect.any(String),
+        expect.any(String),
+        expect.objectContaining({ certificateId: 'CERT-1', courseId: 'COURSE-1' }),
       );
-      expect(mockPrisma.certificate.update).toHaveBeenCalledWith(
+      expect(mockPrisma.certificate.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ txHash: 'tx-abc' }),
+          where: { id: 'CERT-1' },
+          data: { txHash: 'tx-abc' },
         }),
       );
     });
@@ -404,10 +412,10 @@ describe('EventsService', () => {
     it('sets the revoked flag on certificate_revoked', async () => {
       await service.processEvent(baseEvent('certificate_revoked', 'CERT-1'));
 
-      expect(mockPrisma.certificate.update).toHaveBeenCalledWith(
+      expect(mockPrisma.certificate.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'CERT-1' },
-          data: expect.objectContaining({ revoked: true }),
+          data: expect.objectContaining({ isRevoked: true }),
         }),
       );
     });

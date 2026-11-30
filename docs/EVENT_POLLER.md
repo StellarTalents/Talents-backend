@@ -1,6 +1,6 @@
 # Stellar Event Poller Architecture
 
-This document describes how SorobanLard watches the Stellar contract for on-chain
+This document describes how StellarTalents watches the Stellar contract for on-chain
 events, how progress is checkpointed, what happens when the RPC or database is
 unavailable, and how to replay or backfill events.
 

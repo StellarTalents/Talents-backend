@@ -1,8 +1,8 @@
 {
   "name": "sorobanlard-backend",
   "version": "0.1.0",
-  "description": "SorobanLard — NestJS backend for the online vocational skills learning platform",
-  "author": "SorobanLard Team",
+  "description": "StellarTalents — NestJS backend for the online vocational skills learning platform",
+  "author": "StellarTalents Team",
   "private": true,
   "license": "MIT",
   "engines": {

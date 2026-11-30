@@ -1,5 +1,5 @@
 // prisma/schema.prisma
-// SorobanLard — Database schema
+// StellarTalents — Database schema
 // Run: npx prisma migrate dev --name init
 
 generator client {
@@ -969,6 +969,7 @@ model Payout {
   id               String          @id @default(uuid())
   scheduleId       String?
   instructorId     String
+  idempotencyKey   String?         @unique
   amount           Decimal         // USDC amount
   currency         String          @default("USDC")
   status           PayoutStatus    @default(PENDING)

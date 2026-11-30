@@ -1,6 +1,6 @@
 # Referral Program
 
-This document describes the SorobanLard referral program: how referral codes
+This document describes the StellarTalents referral program: how referral codes
 are created and validated, how discounts flow to referred users, how referrer
 rewards are issued, expired, capped and redeemed.
 
@@ -137,4 +137,4 @@ Issued rewards carry an `expiresAt`; stale `ISSUED` rewards are transitioned to
 
 ---
 
-Thank you for contributing to the SorobanLard referral program! 🎉
+Thank you for contributing to the StellarTalents referral program! 🎉

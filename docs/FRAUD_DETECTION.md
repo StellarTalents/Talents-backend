@@ -1,7 +1,7 @@
 # Fraud Detection Scoring Model
 
 This document describes the enrollment fraud detection scoring model used by
-the SorobanLard backend, including every risk signal, its point value, the
+the StellarTalents backend, including every risk signal, its point value, the
 configurable thresholds and the resulting operational behaviour.
 
 - Implementation: `src/modules/enrollments/fraud-detection.service.ts`

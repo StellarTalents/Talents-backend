@@ -33,9 +33,14 @@ export class CreateCouponDto {
   @IsNumber()
   @IsPositive()
   @IsUsdcAmount({
-    condition: (coupon) => coupon.discountType === DiscountType.FIXED,
+    condition: (coupon) =>
+      (coupon as { discountType?: DiscountType }).discountType === DiscountType.FIXED,
   })
-  @IsPercentageAtMost(100, (coupon) => coupon.discountType === DiscountType.PERCENTAGE)
+  @IsPercentageAtMost(
+    100,
+    (coupon) =>
+      (coupon as { discountType?: DiscountType }).discountType === DiscountType.PERCENTAGE,
+  )
   discountValue: number;
 
   @ApiProperty({

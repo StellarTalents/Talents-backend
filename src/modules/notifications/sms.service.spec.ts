@@ -154,7 +154,7 @@ describe('SmsService', () => {
       });
 
       expect(rendered).toBe(
-        'Hi Ada, your SorobanLard verification code is 123456. It expires in 10 minutes.',
+        'Hi Ada, your StellarTalents verification code is 123456. It expires in 10 minutes.',
       );
     });
 
@@ -227,7 +227,7 @@ describe('SmsService', () => {
 
       expect(mockGatewaySend).toHaveBeenCalledWith({
         to: ['+2348012345678'],
-        message: 'Hi Ada, your SorobanLard verification code is 123456. It expires in 10 minutes.',
+        message: 'Hi Ada, your StellarTalents verification code is 123456. It expires in 10 minutes.',
         from: 'SOROBANLARD',
       });
 

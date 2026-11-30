@@ -1,6 +1,6 @@
-# Contributing to SorobanLard Backend
+# Contributing to StellarTalents Backend
 
-First off, thank you for considering a contribution to the SorobanLard backend! 🎉
+First off, thank you for considering a contribution to the StellarTalents backend! 🎉
 
 This document explains how to set up a local development environment, run the
 tests and linters, and submit a pull request that follows the project's
@@ -31,8 +31,8 @@ conventions.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/SorobanLard/SLBackend.git
-cd SLBackend
+git clone https://github.com/StellarTalents/Talents-backend.git
+cd Talents-backend
 
 # 2. Install dependencies
 npm install
@@ -155,14 +155,14 @@ Before you open a PR, please make sure that:
 - Reference the related issue in the PR description so it auto-closes on merge
   (e.g. `Closes #158`).
 
-Thank you for helping build SorobanLard! 🚀
+Thank you for helping build StellarTalents! 🚀
 ```
 
 Wait — the project layout mention "fraud-review" module — actual module is enrollments. Let me not invent module names. Fix: `└── modules/              # Feature modules (auth, users, courses, …, enrollments, referrals, …)`.
 
-Let me write it now.</think>Now creating `CONTRIBUTING.md` for issue #160:<tool_call>write<arg_key>content</arg_key><arg_value># Contributing to SorobanLard Backend
+Let me write it now.</think>Now creating `CONTRIBUTING.md` for issue #160:<tool_call>write<arg_key>content</arg_key><arg_value># Contributing to StellarTalents Backend
 
-First off, thank you for considering a contribution to the SorobanLard backend! 🎉
+First off, thank you for considering a contribution to the StellarTalents backend! 🎉
 
 This document explains how to set up a local development environment, run the
 tests and linters, and submit a pull request that follows the project's
@@ -193,7 +193,7 @@ conventions.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/SorobanLard/SLBackend.git
+git clone https://github.com/StellarTalents/Talents-backend.git
 cd SLBackend
 
 # 2. Install dependencies
@@ -317,4 +317,4 @@ Before you open a PR, please make sure that:
 - Reference the related issue in the PR description so it auto-closes on merge
   (e.g. `Closes #158`).
 
-Thank you for helping build SorobanLard! 🚀
+Thank you for helping build StellarTalents! 🚀

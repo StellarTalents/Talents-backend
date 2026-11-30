@@ -1,20 +1,20 @@
-# SorobanLard — Backend Repo
+# StellarTalents — Backend Repo
 
 > **NestJS API for Africa's practical skills online learning platform**
 
-This is **Repo 2 of 3** in the SorobanLard project:
+This is **Repo 2 of 3** in the StellarTalents project:
 
 | Repo | Description |
 |------|-------------|
-| `sorobanlard-contract` | Soroban smart contract (Rust) — payments + certificates |
-| `sorobanlard-backend` ← you are here | NestJS REST API — content, progress, users |
-| `sorobanlard-frontend` | Next.js — student and instructor portal |
+| `Talents-contracts` | Soroban smart contract (Rust) — payments + certificates |
+| `Talents-backend` ← you are here | NestJS REST API — content, progress, users |
+| `Talents-frontend` | Next.js — student and instructor portal |
 
 ---
 
 ## What This Backend Does
 
-The backend is the content and user management layer of SorobanLard. It handles everything that does not need to be on-chain:
+The backend is the content and user management layer of StellarTalents. It handles everything that does not need to be on-chain:
 
 - **User management** — student and instructor profiles, role management
 - **Course content** — course creation, module and lesson organisation, video management
@@ -163,7 +163,7 @@ See [docs/API_VERSIONING.md](docs/API_VERSIONING.md) for the versioning and depr
 | `POST` | `/uploads/resource` | ✓ | Upload downloadable resource (max 50MB) |
 | `POST` | `/uploads/assignment` | ✓ | Upload assignment submission (max 100MB) |
 
-### Events, Notifications — standard across all SorobanLard repos
+### Events, Notifications — standard across all StellarTalents repos
 
 ### Health
 Readiness probe for container orchestrators (no auth; exempt from IP rate limiting via `rate-limit.middleware.ts`).
@@ -212,7 +212,7 @@ Response shape for `GET /health` — `200` when every critical dependency is up,
 ## Project Structure
 
 ```
-sorobanlard-backend/
+Talents-backend/
 ├── .env.example
 ├── .gitignore
 ├── nest-cli.json

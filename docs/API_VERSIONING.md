@@ -1,12 +1,12 @@
 # API Versioning and Deprecation Policy
 
-This document defines how the SorobanLard HTTP API is versioned, how breaking
+This document defines how the StellarTalents HTTP API is versioned, how breaking
 changes are introduced, and how deprecations are communicated across the three
-SorobanLard repositories:
+StellarTalents repositories:
 
-- `sorobanlard-contract` — Soroban smart contract (Rust)
-- `sorobanlard-backend` — this NestJS API
-- `sorobanlard-frontend` — Next.js student/instructor portal
+- `Talents-contracts` — Soroban smart contract (Rust)
+- `Talents-backend` — this NestJS API
+- `Talents-frontend` — Next.js student/instructor portal
 
 ## Versioning scheme
 
@@ -137,7 +137,7 @@ Do not reuse a sunset URL for a different meaning; add a new endpoint instead.
 
 ## Cross-repo coordination
 
-Because SorobanLard is split across three repositories, the deprecation issue is
+Because StellarTalents is split across three repositories, the deprecation issue is
 the coordination point. The expected sequence is:
 
 | Change involves | Contract repo | Backend repo | Frontend repo |

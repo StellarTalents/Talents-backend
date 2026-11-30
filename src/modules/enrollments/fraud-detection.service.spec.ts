@@ -80,7 +80,7 @@ describe('FraudDetectionService', () => {
     });
 
     it('should flag enrollment when score is between high and critical thresholds', async () => {
-      mockPrisma.$transaction.mockResolvedValue([3, 0, 0, 0]);
+      mockPrisma.$transaction.mockResolvedValue([3, 0, 0, 1]);
       mockPrisma.enrollmentFraudFlag.create.mockResolvedValue({
         id: 'flag-1',
         riskScore: 70,
@@ -100,7 +100,7 @@ describe('FraudDetectionService', () => {
     });
 
     it('should hold enrollment when score meets or exceeds critical threshold', async () => {
-      mockPrisma.$transaction.mockResolvedValue([10, 0, 0, 1]);
+      mockPrisma.$transaction.mockResolvedValue([10, 0, 20, 1]);
       mockPrisma.enrollmentFraudFlag.create.mockResolvedValue({
         id: 'flag-1',
         riskScore: 95,

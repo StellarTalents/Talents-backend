@@ -495,7 +495,7 @@ const DEFAULTS: Record<string, string> = {
   AWS_REGION: 'us-east-1',
   CORS_ORIGIN: 'http://localhost:3001',
   CERTIFICATE_PDF_DIR: './uploads/certificates',
-  PLATFORM_NAME: 'SorobanLard',
+  PLATFORM_NAME: 'StellarTalents',
   FRAUD_WINDOW_HOURS: '1',
   FRAUD_MAX_ENROLLMENTS_PER_WINDOW: '3',
   FRAUD_MAX_DAILY_ENROLLMENTS: '10',
@@ -508,7 +508,7 @@ const DEFAULTS: Record<string, string> = {
   REFERRAL_REWARD_EXPIRY_DAYS: '90',
   REFERRAL_MAX_REWARDS_PER_REFERRER: '50',
   AFRICASTALKING_USERNAME: 'sandbox',
-  AFRICASTALKING_SENDER_ID: 'SorobanLard',
+  AFRICASTALKING_SENDER_ID: 'StellarTalents',
 };
 
 /**

@@ -39,6 +39,7 @@ describe('NotificationsService', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       upsert: jest.fn(),
     },
     notificationDigestPreference: {
@@ -63,7 +64,7 @@ describe('NotificationsService', () => {
     SMTP_PORT: 587,
     SMTP_USER: 'mailer',
     SMTP_PASS: 'secret',
-    PLATFORM_NAME: 'SorobanLard',
+    PLATFORM_NAME: 'StellarTalents',
     EMAIL_FROM: 'noreply@sorobanlard.com',
     FIREBASE_FCM_URL: 'https://fcm.test.local/send',
   };
@@ -825,7 +826,7 @@ describe('NotificationsService', () => {
       expect(mockSendMail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'user@example.com',
-          subject: 'Your daily SorobanLard digest',
+          subject: 'Your daily StellarTalents digest',
           text: 'You have 1 unread updates.',
         }),
       );

@@ -141,6 +141,12 @@ export class NotificationsService {
     };
   }
 
+  /** Backwards-compatible name retained for older callers. */
+  async markAsRead(id: string, userId: string) {
+    const result = await this.markRead(id, userId);
+    return result.notification;
+  }
+
   async markAllRead(userId: string) {
     const result = await this.prisma.notification.updateMany({
       where: { userId, read: false },
@@ -157,6 +163,12 @@ export class NotificationsService {
       count: unreadCount,
       unreadCount,
     };
+  }
+
+  /** Backwards-compatible result shape retained for older callers. */
+  async markAllAsRead(userId: string) {
+    const result = await this.markAllRead(userId);
+    return { success: result.success, markedCount: result.markedCount };
   }
 
   async registerDeviceToken(userId: string, token: string, platform = 'mobile') {
@@ -191,6 +203,13 @@ export class NotificationsService {
     });
 
     return tokens;
+  }
+
+  async removeDeviceToken(userId: string, token: string) {
+    return this.prisma.notificationDeviceToken.updateMany({
+      where: { userId, token },
+      data: { isActive: false },
+    });
   }
 
   async getPreferences(userId: string) {
@@ -278,7 +297,7 @@ export class NotificationsService {
         await this.transporter.sendMail({
           from: this.config.get('EMAIL_FROM', 'noreply@sorobanlard.com'),
           to: recipient,
-          subject: 'Your daily SorobanLard digest',
+          subject: 'Your daily StellarTalents digest',
           text: `You have ${unreadNotifications.length} unread updates.`,
           html,
         });
@@ -300,7 +319,7 @@ export class NotificationsService {
     courseTitle: string,
     pdfBuffer: Buffer,
   ): Promise<boolean> {
-    const platformName = this.config.get('PLATFORM_NAME', 'SorobanLard');
+    const platformName = this.config.get('PLATFORM_NAME', 'StellarTalents');
     try {
       await this.transporter.sendMail({
         from: this.config.get('EMAIL_FROM', 'noreply@sorobanlard.com'),
@@ -461,7 +480,7 @@ export class NotificationsService {
     text: string,
     type: NotificationType,
   ) {
-    const platformName = this.config.get('PLATFORM_NAME', 'SorobanLard');
+    const platformName = this.config.get('PLATFORM_NAME', 'StellarTalents');
     const emoji: Partial<Record<NotificationType, string>> = {
       COURSE_APPROVED: '✅',
       COURSE_REJECTED: '📝',

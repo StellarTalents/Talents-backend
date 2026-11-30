@@ -2,7 +2,7 @@
 
 ## Overview
 
-This feature allows administrators to ban or suspend user accounts in the SorobanLard platform. Banned users are permanently blocked from accessing the platform, while suspended users are temporarily restricted until a specified date.
+This feature allows administrators to ban or suspend user accounts in the StellarTalents platform. Banned users are permanently blocked from accessing the platform, while suspended users are temporarily restricted until a specified date.
 
 ## Database Changes
 

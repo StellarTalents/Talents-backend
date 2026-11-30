@@ -26,7 +26,7 @@ const mockConfig = {
 const DEFAULT_CONFIG: Record<string, string> = {
   PUBLIC_API_URL: 'https://api.sorobanlard.test/api/v1/',
   FRONTEND_URL: 'https://sorobanlard.test/',
-  PLATFORM_NAME: 'SorobanLard',
+  PLATFORM_NAME: 'StellarTalents',
 };
 
 const certificate = {
@@ -110,7 +110,7 @@ describe('CertificateShareService', () => {
       expect(Object.fromEntries(linkedin.searchParams)).toEqual({
         startTask: 'CERTIFICATION_NAME',
         name: 'Professional Tailoring',
-        organizationName: 'SorobanLard',
+        organizationName: 'StellarTalents',
         issueYear: '2026',
         issueMonth: '8',
         certUrl: result.shareUrl,
@@ -118,7 +118,7 @@ describe('CertificateShareService', () => {
       });
       expect(result.linkedinMetadata).toEqual({
         certificationName: 'Professional Tailoring',
-        issuingOrganization: 'SorobanLard',
+        issuingOrganization: 'StellarTalents',
         issueYear: 2026,
         issueMonth: 8,
         credentialId: certificate.id,
@@ -127,7 +127,7 @@ describe('CertificateShareService', () => {
       expect(result.openGraph).toEqual({
         title: 'Jane Doe earned a certificate in Professional Tailoring',
         description:
-          "Verify Jane Doe's SorobanLard certificate for Professional Tailoring.",
+          "Verify Jane Doe's StellarTalents certificate for Professional Tailoring.",
         type: 'website',
         url: result.shareUrl,
         image: certificate.course.thumbnailUrl,
@@ -147,10 +147,10 @@ describe('CertificateShareService', () => {
       const result = await service.generateShareLink(certificate.id, 'student-1');
 
       expect(result.openGraph.title).toBe(
-        'A SorobanLard learner earned a certificate in Professional Tailoring',
+        'A StellarTalents learner earned a certificate in Professional Tailoring',
       );
       expect(result.openGraph.description).toBe(
-        "Verify A SorobanLard learner's SorobanLard certificate for Professional Tailoring.",
+        "Verify A StellarTalents learner's StellarTalents certificate for Professional Tailoring.",
       );
       expect(result.openGraph.image).toBe(
         'https://cdn.sorobanlard.test/default-share.png',
@@ -170,17 +170,17 @@ describe('CertificateShareService', () => {
     });
 
     it('uses the configured platform name when provided', async () => {
-      configValues.PLATFORM_NAME = 'SorobanLard Academy';
+      configValues.PLATFORM_NAME = 'StellarTalents Academy';
       mockPrisma.certificate.findUnique.mockResolvedValue(certificate);
       mockPrisma.certificateShare.upsert.mockResolvedValue(share);
 
       const result = await service.generateShareLink(certificate.id, 'student-1');
 
       expect(result.linkedinMetadata.issuingOrganization).toBe(
-        'SorobanLard Academy',
+        'StellarTalents Academy',
       );
       expect(new URL(result.linkedinUrl).searchParams.get('organizationName')).toBe(
-        'SorobanLard Academy',
+        'StellarTalents Academy',
       );
     });
 
@@ -427,9 +427,9 @@ describe('CertificateShareService', () => {
 
       const result = await service.generateShareLink(certificate.id, 'student-1');
 
-      expect(result.linkedinMetadata.issuingOrganization).toBe('SorobanLard');
+      expect(result.linkedinMetadata.issuingOrganization).toBe('StellarTalents');
       expect(new URL(result.linkedinUrl).searchParams.get('organizationName')).toBe(
-        'SorobanLard',
+        'StellarTalents',
       );
     });
   });

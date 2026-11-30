@@ -90,26 +90,26 @@ describe('TwoFactorService', () => {
       mockPrisma.user.findUnique.mockResolvedValue(baseUser);
       mockGenerateSecret.mockReturnValue({
         base32: 'BASE32SECRET',
-        otpauth_url: 'otpauth://totp/SorobanLard:user@example.com',
+        otpauth_url: 'otpauth://totp/StellarTalents:user@example.com',
       });
 
       const result = await service.generateSecret('user-1');
 
       expect(mockGenerateSecret).toHaveBeenCalledWith({
         length: 20,
-        name: 'SorobanLard (user@example.com)',
-        issuer: 'SorobanLard',
+        name: 'StellarTalents (user@example.com)',
+        issuer: 'StellarTalents',
       });
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { id: 'user-1' },
         data: { twoFactorSecret: 'BASE32SECRET' },
       });
       expect(mockToDataURL).toHaveBeenCalledWith(
-        'otpauth://totp/SorobanLard:user@example.com',
+        'otpauth://totp/StellarTalents:user@example.com',
       );
       expect(result).toEqual({
         secret: 'BASE32SECRET',
-        otpauthUrl: 'otpauth://totp/SorobanLard:user@example.com',
+        otpauthUrl: 'otpauth://totp/StellarTalents:user@example.com',
         qrCodeDataUrl: 'data:image/png;base64,qr',
       });
     });
@@ -127,7 +127,7 @@ describe('TwoFactorService', () => {
       await service.generateSecret('user-1');
 
       expect(mockGenerateSecret).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'SorobanLard (GABC123)' }),
+        expect.objectContaining({ name: 'StellarTalents (GABC123)' }),
       );
     });
   });

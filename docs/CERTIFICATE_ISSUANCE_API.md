@@ -333,7 +333,7 @@ Creates (or reuses) a share token for the student's own certificate.
   "viewCount": 0,
   "openGraph": {
     "title": "Jane Doe earned a certificate in Professional Tailoring",
-    "description": "Verify Jane Doe's SorobanLard certificate for Professional Tailoring.",
+    "description": "Verify Jane Doe's StellarTalents certificate for Professional Tailoring.",
     "type": "website",
     "url": "https://api.example.com/api/v1/certificates/share/<token>"
   }

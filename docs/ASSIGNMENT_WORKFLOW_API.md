@@ -2,7 +2,7 @@
 
 ## Overview
 
-This API covers the practical-assignment workflow for SorobanLard lessons:
+This API covers the practical-assignment workflow for StellarTalents lessons:
 
 - Instructors (or admins) create one assignment per lesson.
 - Students upload their practical work (photo, video, document) and submit it.

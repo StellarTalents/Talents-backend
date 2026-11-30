@@ -13,7 +13,7 @@ const ACTIVE_TEMPLATE: CertificateTemplateConfig = {
   name: 'Baking Landscape',
   category: 'Baking',
   branding: {
-    organizationName: 'SorobanLard Academy',
+    organizationName: 'StellarTalents Academy',
     primaryColor: '#7C2D12',
     secondaryColor: '#F59E0B',
   },
@@ -236,7 +236,7 @@ describe('CertificatePdfService', () => {
       const template = await pdfService.getActiveTemplate('Baking');
 
       expect(template.id).toBe('tmpl-active');
-      expect(template.branding.organizationName).toBe('SorobanLard Academy');
+      expect(template.branding.organizationName).toBe('StellarTalents Academy');
       expect(mockPrisma.certificateTemplate.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({

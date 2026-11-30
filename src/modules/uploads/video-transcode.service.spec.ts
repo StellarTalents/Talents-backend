@@ -234,6 +234,7 @@ describe('VideoTranscodeProcessor', () => {
 
   describe('process', () => {
     it('should validate upload directory is configured', () => {
+      new VideoTranscodeProcessor(configService, cdnService);
       expect(configService.get).toHaveBeenCalledWith('UPLOAD_DIR', './uploads');
     });
 
@@ -340,7 +341,7 @@ describe('VideoTranscodeProcessor', () => {
 
       // Completing second should be ~66% overall
       const secondResolutionProgress = Math.round((1 + 100 / 100) / 3 * 100);
-      expect(secondResolutionProgress).toBe(66);
+      expect(secondResolutionProgress).toBe(67);
 
       // Completing all should be 100%
       const allComplete = Math.round((2 + 100 / 100) / 3 * 100);

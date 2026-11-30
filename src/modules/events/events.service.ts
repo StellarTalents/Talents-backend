@@ -30,7 +30,7 @@ export interface CheckpointStatus {
 /**
  * EventsService
  *
- * Polls Stellar RPC every 5 seconds for SorobanLard contract events:
+ * Polls Stellar RPC every 5 seconds for StellarTalents contract events:
  *
  *   - course_registered    → log, backend already has the record from POST /courses
  *   - course_approved      → update course status in DB
@@ -210,7 +210,7 @@ export class EventsService implements OnModuleInit {
     };
   }
 
-  private async processEvent(event: any) {
+  async processEvent(event: any) {
     const eventName = this.extractEventName(event);
     const payload   = this.extractPayload(event);
 
@@ -223,7 +223,7 @@ export class EventsService implements OnModuleInit {
       case 'course_archived':      return this.handleCourseArchived(payload);
       case 'student_enrolled':     return this.handleStudentEnrolled(payload);
       case 'course_completed':     return this.handleCourseCompleted(payload);
-      case 'certificate_issued':   return this.handleCertificateIssued(payload);
+      case 'certificate_issued':   return this.handleCertificateIssued(payload, event.txHash);
       case 'certificate_revoked':  return this.handleCertificateRevoked(payload);
       default: this.logger.warn(`Unknown event: ${eventName}`);
     }
@@ -314,13 +314,20 @@ export class EventsService implements OnModuleInit {
     );
   }
 
-  private async handleCertificateIssued(payload: any) {
+  private async handleCertificateIssued(payload: any, txHash?: string) {
     // Payload: (certificate_id, student_address, course_id)
     const [certificateId, studentAddress, courseId] = Array.isArray(payload)
       ? payload
       : [payload, null, null];
 
     this.logger.log(`Certificate issued on-chain: ${certificateId}`);
+
+    if (certificateId && txHash) {
+      await this.prisma.certificate.updateMany({
+        where: { id: String(certificateId) },
+        data: { txHash },
+      });
+    }
 
     if (studentAddress) {
       const student = await this.prisma.user.findUnique({
