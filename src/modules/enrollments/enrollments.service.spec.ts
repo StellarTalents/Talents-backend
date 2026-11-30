@@ -180,7 +180,10 @@ describe('EnrollmentsService', () => {
       expect(prisma.enrollment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { studentId }, skip: 0, take: 20 }),
       );
-      expect(result).toEqual({ data: enrollments, meta: { total: 1 } });
+        expect(result).toEqual({
+          data: enrollments,
+          meta: { total: 1, page: 1, limit: 20 },
+        });
     });
   });
 });

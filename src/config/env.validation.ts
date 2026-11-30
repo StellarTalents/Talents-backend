@@ -154,7 +154,7 @@ export class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
-  SOROBANLARD_CONTRACT_ID?: string;
+  STELLARTALENTS_CONTRACT_ID?: string;
 
   @IsOptional()
   @IsString()
@@ -474,7 +474,7 @@ const DEFAULTS: Record<string, string> = {
   STELLAR_HORIZON_URL: 'https://horizon-testnet.stellar.org',
   SMTP_HOST: 'smtp.gmail.com',
   SMTP_PORT: '587',
-  EMAIL_FROM: 'noreply@sorobanlard.com',
+  EMAIL_FROM: 'noreply@stellartalents.com',
   THROTTLE_TTL: '60',
   THROTTLE_LIMIT: '100',
   CAPTCHA_VERIFY_URL: 'https://www.google.com/recaptcha/api/siteverify',

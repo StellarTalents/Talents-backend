@@ -1,123 +1,57 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { QuizSessionStatus } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
+import { QuizAttemptsService } from './quiz-attempts.service';
 import { QuizSessionsService } from './quiz-sessions.service';
-import { PrismaService } from '../../prisma/prisma.service';
 
 describe('QuizSessionsService', () => {
-  let service: QuizSessionsService;
-  let prisma: {
-    quizSession: {
-      create: jest.Mock;
-      findUnique: jest.Mock;
-      findMany: jest.Mock;
-      update: jest.Mock;
-      delete: jest.Mock;
-    };
-    quiz: { findUnique: jest.Mock };
+  const prisma = {
+    lesson: { findUnique: jest.fn() },
+    quizQuestion: { count: jest.fn() },
+    quizSession: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn(), findMany: jest.fn() },
   };
+  const attempts = { submitQuizAttempt: jest.fn() };
+  const service = new QuizSessionsService(
+    prisma as unknown as PrismaService,
+    attempts as unknown as QuizAttemptsService,
+  );
 
-  beforeEach(async () => {
-    prisma = {
-      quizSession: {
-        create: jest.fn(),
-        findUnique: jest.fn(),
-        findMany: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
-      },
-      quiz: { findUnique: jest.fn() },
-    };
+  beforeEach(() => jest.clearAllMocks());
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        QuizSessionsService,
-        { provide: PrismaService, useValue: prisma },
-      ],
-    }).compile();
+  it('starts a timed session for a lesson that has quiz questions', async () => {
+    prisma.lesson.findUnique.mockResolvedValue({ id: 'lesson-1' });
+    prisma.quizQuestion.count.mockResolvedValue(3);
+    prisma.quizSession.create.mockImplementation(({ data }: any) => Promise.resolve({
+      id: 'session-1', ...data, result: null, autoSubmitted: false,
+    }));
 
-    service = module.get<QuizSessionsService>(QuizSessionsService);
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  describe('create', () => {
-    it('creates a session for an existing quiz (happy path)', async () => {
-      const dto = { quizId: 'quiz-1', title: 'Session A' } as any;
-      prisma.quiz.findUnique.mockResolvedValue({ id: 'quiz-1' });
-      prisma.quizSession.create.mockResolvedValue({ id: 'session-1', ...dto });
-
-      const result = await service.create(dto);
-
-      expect(prisma.quiz.findUnique).toHaveBeenCalledWith({ where: { id: 'quiz-1' } });
-      expect(prisma.quizSession.create).toHaveBeenCalled();
-      expect(result).toEqual(expect.objectContaining({ id: 'session-1' }));
+    const session = await service.startSession('lesson-1', 'student-1', { durationMinutes: 5 });
+    expect(session).toMatchObject({
+      sessionId: 'session-1', lessonId: 'lesson-1', userId: 'student-1',
+      status: QuizSessionStatus.IN_PROGRESS, durationSeconds: 300, isExpired: false,
     });
-
-    it('throws NotFoundException when the quiz does not exist', async () => {
-      prisma.quiz.findUnique.mockResolvedValue(null);
-
-      await expect(service.create({ quizId: 'missing' } as any)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(prisma.quizSession.create).not.toHaveBeenCalled();
+    expect(prisma.quizSession.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ lessonId: 'lesson-1', userId: 'student-1', durationSeconds: 300 }),
     });
   });
 
-  describe('findOne', () => {
-    it('returns the session when found', async () => {
-      const session = { id: 'session-1' };
-      prisma.quizSession.findUnique.mockResolvedValue(session);
+  it('rejects missing lessons and lessons without quiz questions', async () => {
+    prisma.lesson.findUnique.mockResolvedValue(null);
+    await expect(service.startSession('missing', 'student-1', {})).rejects.toBeInstanceOf(NotFoundException);
 
-      await expect(service.findOne('session-1')).resolves.toEqual(session);
-    });
-
-    it('throws NotFoundException when the session is missing', async () => {
-      prisma.quizSession.findUnique.mockResolvedValue(null);
-
-      await expect(service.findOne('missing')).rejects.toBeInstanceOf(NotFoundException);
-    });
+    prisma.lesson.findUnique.mockResolvedValue({ id: 'lesson-1' });
+    prisma.quizQuestion.count.mockResolvedValue(0);
+    await expect(service.startSession('lesson-1', 'student-1', {})).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.quizSession.create).not.toHaveBeenCalled();
   });
 
-  describe('update', () => {
-    it('updates an existing session', async () => {
-      prisma.quizSession.findUnique.mockResolvedValue({ id: 'session-1' });
-      prisma.quizSession.update.mockResolvedValue({ id: 'session-1', title: 'Updated' });
-
-      const result = await service.update('session-1', { title: 'Updated' } as any);
-
-      expect(prisma.quizSession.update).toHaveBeenCalledWith({
-        where: { id: 'session-1' },
-        data: { title: 'Updated' },
-      });
-      expect(result).toEqual(expect.objectContaining({ title: 'Updated' }));
+  it('prevents a different student from reading a session', async () => {
+    prisma.quizSession.findUnique.mockResolvedValue({
+      id: 'session-1', lessonId: 'lesson-1', userId: 'owner', startTime: new Date(),
+      durationSeconds: 60, expiresAt: new Date(Date.now() + 60_000),
+      status: QuizSessionStatus.IN_PROGRESS, result: null, autoSubmitted: false,
     });
-
-    it('throws NotFoundException when updating a missing session', async () => {
-      prisma.quizSession.findUnique.mockResolvedValue(null);
-
-      await expect(service.update('missing', {} as any)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(prisma.quizSession.update).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('remove', () => {
-    it('deletes an existing session', async () => {
-      prisma.quizSession.findUnique.mockResolvedValue({ id: 'session-1' });
-      prisma.quizSession.delete.mockResolvedValue({ id: 'session-1' });
-
-      await expect(service.remove('session-1')).resolves.toEqual({ id: 'session-1' });
-      expect(prisma.quizSession.delete).toHaveBeenCalledWith({ where: { id: 'session-1' } });
-    });
-
-    it('throws NotFoundException when removing a missing session', async () => {
-      prisma.quizSession.findUnique.mockResolvedValue(null);
-
-      await expect(service.remove('missing')).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.quizSession.delete).not.toHaveBeenCalled();
-    });
+    await expect(service.getSessionStatus('session-1', 'other'))
+      .rejects.toBeInstanceOf(ForbiddenException);
   });
 });

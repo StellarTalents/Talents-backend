@@ -8,7 +8,7 @@ import { AuditLogService } from '../audit-log/audit-log.service';
 const mockAdminUser = {
   id: 'admin-1',
   stellarAddress: 'GADMIN123',
-  email: 'admin@sorobanlard.com',
+  email: 'admin@stellartalents.com',
   name: 'Admin User',
   role: 'ADMIN',
 };
@@ -16,7 +16,7 @@ const mockAdminUser = {
 const mockTargetUser = {
   id: 'user-1',
   stellarAddress: 'GUSER123',
-  email: 'student@sorobanlard.com',
+  email: 'student@stellartalents.com',
   name: 'Student User',
   role: 'STUDENT',
 };

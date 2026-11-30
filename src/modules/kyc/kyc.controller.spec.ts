@@ -1,4 +1,3 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { KycStatus, UserRole } from '@prisma/client';
 import { KycController } from './kyc.controller';
@@ -19,13 +18,8 @@ describe('KycController', () => {
     review: jest.fn(),
   };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [KycController],
-      providers: [{ provide: KycService, useValue: mockKycService }],
-    }).compile();
-
-    controller = module.get<KycController>(KycController);
+  beforeEach(() => {
+    controller = new KycController(mockKycService as unknown as KycService);
     jest.clearAllMocks();
   });
 
@@ -63,7 +57,7 @@ describe('KycController', () => {
 
   it('findAll delegates with page, limit, status order', async () => {
     mockKycService.findAll.mockResolvedValue({ data: [] });
-    await controller.findAll(KycStatus.PENDING, 1, 20);
+    await controller.findAll({ status: KycStatus.PENDING, page: 1, limit: 20 });
     expect(mockKycService.findAll).toHaveBeenCalledWith(1, 20, KycStatus.PENDING);
   });
 

@@ -21,9 +21,9 @@ describe('DbBackupVerificationService', () => {
   const dumpContents = 'valid-dump';
 
   const sourceUrl =
-    'postgresql://backup-user:secret@database.internal:5433/sorobanlard?sslmode=require';
+    'postgresql://backup-user:secret@database.internal:5433/stellartalents?sslmode=require';
   const scratchUrl =
-    'postgresql://restore-user:restore-secret@database.internal:5433/sorobanlard_restore_test';
+    'postgresql://restore-user:restore-secret@database.internal:5433/stellartalents_restore_test';
 
   beforeEach(() => {
     configValues = {
@@ -153,7 +153,7 @@ describe('DbBackupVerificationService', () => {
         PGPORT: '5433',
         PGUSER: 'restore-user',
         PGPASSWORD: 'restore-secret',
-        PGDATABASE: 'sorobanlard_restore_test',
+        PGDATABASE: 'stellartalents_restore_test',
       }),
     );
 
@@ -167,7 +167,7 @@ describe('DbBackupVerificationService', () => {
         '--no-privileges',
         '--exit-on-error',
         '--dbname',
-        'sorobanlard_restore_test',
+        'stellartalents_restore_test',
       ]),
     );
     expect(restoreCall[1].join(' ')).not.toContain('secret');
@@ -261,7 +261,7 @@ describe('DbBackupVerificationService', () => {
     const result = await service.runVerification();
 
     expect(result.state).toBe('FAILED');
-    expect(result.message).toContain('Database restore failed');
+    expect(result.message).toContain('pg_restore failed');
     expect(result.message).toContain('relation already exists');
   });
 });

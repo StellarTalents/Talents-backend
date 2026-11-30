@@ -1,9 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
+import { RolesGuard, ROLES_KEY } from '../../common/guards/roles.guard';
 import { CoursesController } from './courses.controller';
 import { CoursesService } from './courses.service';
+import { UserRole } from '@prisma/client';
 
 describe('CoursesController', () => {
   let controller: CoursesController;
@@ -14,26 +15,13 @@ describe('CoursesController', () => {
     findAll: jest.fn(),
     findOne: jest.fn(),
     update: jest.fn(),
-    remove: jest.fn(),
+    removePrerequisite: jest.fn(),
   };
 
-  beforeEach(async () => {
+  beforeEach(() => {
     jest.clearAllMocks();
-
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [CoursesController],
-      providers: [
-        { provide: CoursesService, useValue: mockService },
-      ],
-    })
-      .overrideGuard(JwtAuthGuard)
-      .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
-      .compile();
-
-    controller = module.get<CoursesController>(CoursesController);
-    service = module.get(CoursesService);
+    controller = new CoursesController(mockService as unknown as CoursesService);
+    service = mockService as unknown as jest.Mocked<CoursesService>;
   });
 
   it('should be defined', () => {
@@ -46,8 +34,8 @@ describe('CoursesController', () => {
       const expected = { id: '1', ...dto };
       mockService.create.mockResolvedValue(expected);
 
-      await expect(controller.create(dto)).resolves.toBe(expected);
-      expect(mockService.create).toHaveBeenCalledWith(dto);
+      await expect(controller.create('instructor-1', 'GADDR', dto)).resolves.toBe(expected);
+      expect(mockService.create).toHaveBeenCalledWith('instructor-1', 'GADDR', dto);
     });
   });
 
@@ -56,8 +44,9 @@ describe('CoursesController', () => {
       const expected = [{ id: '1' }];
       mockService.findAll.mockResolvedValue(expected as any);
 
-      await expect(controller.findAll()).resolves.toBe(expected);
-      expect(mockService.findAll).toHaveBeenCalled();
+      const query = { page: 2, limit: 10 } as any;
+      await expect(controller.findAll(query)).resolves.toBe(expected);
+      expect(mockService.findAll).toHaveBeenCalledWith({ ...query, status: 'ACTIVE' });
     });
   });
 
@@ -77,33 +66,32 @@ describe('CoursesController', () => {
       const expected = { id: '1', ...dto };
       mockService.update.mockResolvedValue(expected as any);
 
-      await expect(controller.update('1', dto)).resolves.toBe(expected);
-      expect(mockService.update).toHaveBeenCalledWith('1', dto);
+      await expect(controller.update('1', 'instructor-1', dto)).resolves.toBe(expected);
+      expect(mockService.update).toHaveBeenCalledWith('1', 'instructor-1', dto);
     });
   });
 
-  describe('remove', () => {
-    it('delegates to service.remove with the id', async () => {
-      const expected = { id: '1' };
-      mockService.remove.mockResolvedValue(expected as any);
+  describe('removePrerequisite', () => {
+    it('delegates to service.removePrerequisite with both course ids', async () => {
+      const expected = { courseId: '1', prerequisiteId: '2' };
+      mockService.removePrerequisite.mockResolvedValue(expected as any);
 
-      await expect(controller.remove('1')).resolves.toBe(expected);
-      expect(mockService.remove).toHaveBeenCalledWith('1');
+      await expect(controller.removePrerequisite('1', '2')).resolves.toBe(expected);
+      expect(mockService.removePrerequisite).toHaveBeenCalledWith('1', '2');
     });
   });
 
   describe('guard and role wiring', () => {
     const reflector = new Reflector();
 
-    it('applies JwtAuthGuard and RolesGuard to the controller', () => {
-      const guards = Reflect.getMetadata('__guards__', CoursesController) || [];
-      expect(guards).toEqual(expect.arrayContaining([JwtAuthGuard, RolesGuard]));
+    it('applies authentication and role guards to the create route', () => {
+      const guards = Reflect.getMetadata(GUARDS_METADATA, CoursesController.prototype.create) || [];
+      expect(guards).toEqual([JwtAuthGuard, RolesGuard]);
     });
 
-    it('declares @Roles metadata on protected routes', () => {
-      const roles = reflector.get<string[]>('roles', CoursesController);
-      expect(roles).toBeDefined();
-      expect(Array.isArray(roles)).toBe(true);
+    it('declares instructor roles on the create route', () => {
+      const roles = reflector.get<string[]>(ROLES_KEY, CoursesController.prototype.create);
+      expect(roles).toEqual([UserRole.INSTRUCTOR, UserRole.ADMIN]);
     });
   });
 });

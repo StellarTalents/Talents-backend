@@ -42,16 +42,22 @@ describe('UploadsService (CDN integration)', () => {
         },
         {
           provide: VideoTranscodeService,
-          useValue: { enqueueTranscode: jest.fn() },
+          useValue: {
+            validateVideoFormat: jest.fn(),
+            addTranscodeJob: jest.fn().mockResolvedValue('job-123'),
+          },
         },
-        { provide: VideoThumbnailService, useValue: {} },
+        {
+          provide: VideoThumbnailService,
+          useValue: { extractThumbnail: jest.fn().mockResolvedValue('/uploads/thumbnails/thumb.jpg') },
+        },
         {
           provide: ConfigService,
           useValue: {
             get: jest.fn((key: string, defaultValue?: unknown) => {
               const map: Record<string, string | number> = {
                 UPLOAD_DIR: './uploads',
-                CDN_BASE_URL: 'https://cdn.sorobanlard.com',
+                CDN_BASE_URL: 'https://cdn.stellartalents.com',
                 CDN_ORIGIN_BASE_URL: 'http://localhost:3000',
                 CDN_SIGNING_SECRET: 'test-secret',
                 CDN_SIGNED_URL_TTL_SECONDS: 3600,
@@ -79,7 +85,7 @@ describe('UploadsService (CDN integration)', () => {
     const result = await service.saveFile(file, 'thumbnails');
 
     expect(result.originUrl).toMatch(/^\/uploads\/thumbnails\//);
-    expect(result.cdnUrl).toMatch(/^https:\/\/cdn\.sorobanlard\.com\/uploads\/thumbnails\//);
+    expect(result.cdnUrl).toMatch(/^https:\/\/cdn\.stellartalents\.com\/uploads\/thumbnails\//);
     expect(result.url).toBe(result.cdnUrl);
     expect(result.visibility).toBe('public');
   });
@@ -118,7 +124,6 @@ describe('UploadsService', () => {
   let videoTranscode: {
     validateVideoFormat: jest.Mock;
     addTranscodeJob: jest.Mock;
-    extractThumbnail: jest.Mock;
   };
   let videoThumbnail: Record<string, jest.Mock>;
 
@@ -143,9 +148,10 @@ describe('UploadsService', () => {
     videoTranscode = {
       validateVideoFormat: jest.fn(),
       addTranscodeJob: jest.fn().mockResolvedValue('job-123'),
+    };
+    videoThumbnail = {
       extractThumbnail: jest.fn().mockResolvedValue('/uploads/thumbnails/thumb.jpg'),
     };
-    videoThumbnail = {};
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -160,7 +166,7 @@ describe('UploadsService', () => {
             get: jest.fn((key: string, defaultValue?: unknown) => {
               const map: Record<string, string | number> = {
                 UPLOAD_DIR: './uploads',
-                CDN_BASE_URL: 'https://cdn.sorobanlard.com',
+                CDN_BASE_URL: 'https://cdn.stellartalents.com',
                 CDN_ORIGIN_BASE_URL: 'http://localhost:3000',
                 CDN_SIGNING_SECRET: 'test-secret',
                 CDN_SIGNED_URL_TTL_SECONDS: 3600,
@@ -205,10 +211,10 @@ describe('UploadsService', () => {
 
       const result = await service.saveFile(file, 'thumbnails');
 
-      expect(virusScan.scanFile).toHaveBeenCalledWith(file.buffer);
+      expect(virusScan.scanFile).toHaveBeenCalledWith(expect.any(String), file.buffer);
       expect(fs.writeFileSync).toHaveBeenCalled();
       expect(result.originUrl).toMatch(/^\/uploads\/thumbnails\//);
-      expect(result.cdnUrl).toMatch(/^https:\/\/cdn\.sorobanlard\.com\/uploads\/thumbnails\//);
+      expect(result.cdnUrl).toMatch(/^https:\/\/cdn\.stellartalents\.com\/uploads\/thumbnails\//);
       expect(result.url).toBe(result.cdnUrl);
       expect(result.visibility).toBe('public');
     });
@@ -220,7 +226,7 @@ describe('UploadsService', () => {
 
       const result = await service.saveKycDocument(file, 'instructor-1');
 
-      expect(virusScan.scanFile).toHaveBeenCalledWith(file.buffer);
+      expect(virusScan.scanFile).toHaveBeenCalledWith(expect.any(String), file.buffer);
       expect(result.visibility).toBe('private');
       expect(result.cdnUrl).toContain('signature=');
       expect(cdn.validateSignedUrl(result.cdnUrl).valid).toBe(true);
@@ -230,7 +236,7 @@ describe('UploadsService', () => {
   describe('saveVideo', () => {
     it('rejects a missing file', async () => {
       await expect(
-        service.saveVideo(undefined as unknown as Express.Multer.File, 'user-1'),
+        service.saveVideo(undefined as unknown as Express.Multer.File, 'lessons/videos', 'lesson-1'),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -240,8 +246,8 @@ describe('UploadsService', () => {
         throw new BadRequestException('Unsupported video format');
       });
 
-      await expect(service.saveVideo(file, 'user-1')).rejects.toThrow(BadRequestException);
-      expect(videoTranscode.validateVideoFormat).toHaveBeenCalledWith(file);
+      await expect(service.saveVideo(file, 'lessons/videos', 'lesson-1')).rejects.toThrow(BadRequestException);
+      expect(videoTranscode.validateVideoFormat).toHaveBeenCalledWith(file.mimetype);
       expect(videoTranscode.addTranscodeJob).not.toHaveBeenCalled();
       expect(fs.writeFileSync).not.toHaveBeenCalled();
     });
@@ -249,19 +255,17 @@ describe('UploadsService', () => {
     it('enqueues a transcode job, extracts a thumbnail and returns the result', async () => {
       const file = makeFile({ originalname: 'clip.mp4', mimetype: 'video/mp4' });
 
-      const result = await service.saveVideo(file, 'user-1');
+      const result = await service.saveVideo(file, 'lessons/videos', 'lesson-1');
 
-      expect(videoTranscode.validateVideoFormat).toHaveBeenCalledWith(file);
-      expect(virusScan.scanFile).toHaveBeenCalledWith(file.buffer);
+      expect(videoTranscode.validateVideoFormat).toHaveBeenCalledWith(file.mimetype);
+      expect(virusScan.scanFile).toHaveBeenCalledWith(expect.any(String), file.buffer);
       expect(fs.writeFileSync).toHaveBeenCalled();
       expect(videoTranscode.addTranscodeJob).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 'user-1' }),
+        expect.objectContaining({ videoId: 'lesson-1', filename: expect.stringMatching(/\.mp4$/) }),
       );
-      expect(videoTranscode.extractThumbnail).toHaveBeenCalledWith(
-        expect.objectContaining({ filePath: expect.any(String) }),
-      );
+      expect(videoThumbnail.extractThumbnail).toHaveBeenCalledWith(expect.any(String), 'lesson-1', 5);
       expect(result.jobId).toBe('job-123');
-      expect(result.originUrl).toMatch(/^\/uploads\/videos\//);
+      expect(result.originUrl).toMatch(/^\/uploads\/lessons\/videos\//);
       expect(result.thumbnail).toBe('/uploads/thumbnails/thumb.jpg');
     });
 
@@ -269,7 +273,7 @@ describe('UploadsService', () => {
       const file = makeFile({ originalname: 'clip.mp4', mimetype: 'video/mp4' });
       virusScan.scanFile.mockRejectedValue(new BadRequestException('Virus detected'));
 
-      await expect(service.saveVideo(file, 'user-1')).rejects.toThrow(BadRequestException);
+      await expect(service.saveVideo(file, 'lessons/videos', 'lesson-1')).rejects.toThrow(BadRequestException);
       expect(fs.writeFileSync).not.toHaveBeenCalled();
       expect(videoTranscode.addTranscodeJob).not.toHaveBeenCalled();
     });
@@ -279,7 +283,7 @@ describe('UploadsService', () => {
     it('returns public URLs for public files', () => {
       const result = service.getDeliveryUrls('/uploads/thumbnails/thumb.jpg', 'public');
 
-      expect(result.cdnUrl).toMatch(/^https:\/\/cdn\.sorobanlard\.com\/uploads\/thumbnails\//);
+      expect(result.cdnUrl).toMatch(/^https:\/\/cdn\.stellartalents\.com\/uploads\/thumbnails\//);
       expect(result.cdnUrl).not.toContain('signature=');
       expect(result.visibility).toBe('public');
     });

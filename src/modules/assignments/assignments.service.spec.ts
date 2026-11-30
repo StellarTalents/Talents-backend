@@ -202,7 +202,7 @@ describe('AssignmentsService', () => {
       id: 'sub-1',
       assignmentId: 'assignment-1',
       studentId: 'student-1',
-      submissionUrl: 'https://files.sorobanlard.test/bread.jpg',
+      submissionUrl: 'https://files.stellartalents.test/bread.jpg',
       notes: 'Crust was golden brown',
       status: AssignmentStatus.SUBMITTED,
       assignment: {
@@ -226,7 +226,7 @@ describe('AssignmentsService', () => {
       const result = await service.submit(
         'student-1',
         'assignment-1',
-        'https://files.sorobanlard.test/bread.jpg',
+        'https://files.stellartalents.test/bread.jpg',
         'Crust was golden brown',
       );
 
@@ -249,7 +249,7 @@ describe('AssignmentsService', () => {
           create: {
             assignmentId: 'assignment-1',
             studentId: 'student-1',
-            submissionUrl: 'https://files.sorobanlard.test/bread.jpg',
+            submissionUrl: 'https://files.stellartalents.test/bread.jpg',
             notes: 'Crust was golden brown',
             status: AssignmentStatus.SUBMITTED,
           },
@@ -279,7 +279,7 @@ describe('AssignmentsService', () => {
       const result = await service.submit(
         'student-1',
         'assignment-1',
-        'https://files.sorobanlard.test/bread-v2.jpg',
+        'https://files.stellartalents.test/bread-v2.jpg',
       );
 
       expect(result).toEqual(submissionResult);
@@ -293,7 +293,7 @@ describe('AssignmentsService', () => {
       });
 
       await expect(
-        service.submit('student-1', 'assignment-1', 'https://files.sorobanlard.test/bread.jpg'),
+        service.submit('student-1', 'assignment-1', 'https://files.stellartalents.test/bread.jpg'),
       ).rejects.toThrow(ForbiddenException);
       expect(mockPrisma.assignmentSubmission.upsert).not.toHaveBeenCalled();
     });

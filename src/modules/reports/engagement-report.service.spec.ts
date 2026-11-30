@@ -76,20 +76,20 @@ describe('EngagementReportService', () => {
         { userId: 's2', currentStreak: 2, longestStreak: 6 },
       ]);
 
-      const report = await service.getReport({});
+      const report = await service.getReport({} as any);
 
       expect(report.scope).toBe(EngagementScope.PLATFORM);
       expect(report.summary.students).toBe(2);
       expect(report.summary.enrollments).toBe(2);
       expect(report.summary.completedEnrollments).toBe(1);
-      expect(report.summary.courseCompletionRate).toBe(50);
+      expect(report.summary.courseCompletionRate).toBe(0.5);
       expect(report.summary.avgProgressPercent).toBe(75);
       expect(report.summary.watchTime.totalSeconds).toBe(7200);
       expect(report.summary.watchTime.totalHours).toBe(2);
       expect(report.summary.watchTime.avgSecondsPerStudent).toBe(3600);
       expect(report.summary.lessons.started).toBe(10);
       expect(report.summary.lessons.completed).toBe(4);
-      expect(report.summary.lessons.completionRate).toBe(40);
+      expect(report.summary.lessons.completionRate).toBe(0.4);
       expect(report.summary.streaks.avgCurrentStreak).toBe(3);
       expect(report.summary.streaks.longestStreak).toBe(10);
       expect(report.summary.inactivity.thresholdDays).toBe(14);
@@ -103,7 +103,7 @@ describe('EngagementReportService', () => {
       });
       prisma.lessonProgress.count.mockResolvedValue(0);
 
-      const report = await service.getReport({});
+      const report = await service.getReport({} as any);
 
       expect(report.summary.students).toBe(0);
       expect(report.summary.enrollments).toBe(0);
@@ -128,7 +128,7 @@ describe('EngagementReportService', () => {
       const report = await service.getReport({
         scope: EngagementScope.STUDENT,
         studentId: 's1',
-      });
+      } as any);
 
       expect(report.scope).toBe(EngagementScope.STUDENT);
       expect(report.studentId).toBe('s1');
@@ -143,7 +143,7 @@ describe('EngagementReportService', () => {
   describe('validation', () => {
     it('throws BadRequest when scope=STUDENT without studentId', async () => {
       await expect(
-        service.getReport({ scope: EngagementScope.STUDENT }),
+        service.getReport({ scope: EngagementScope.STUDENT } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -151,13 +151,13 @@ describe('EngagementReportService', () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.getReport({ scope: EngagementScope.STUDENT, studentId: 'missing' }),
+        service.getReport({ scope: EngagementScope.STUDENT, studentId: 'missing' } as any),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('throws BadRequest when scope=COURSE without courseId', async () => {
       await expect(
-        service.getReport({ scope: EngagementScope.COURSE }),
+        service.getReport({ scope: EngagementScope.COURSE } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -165,13 +165,13 @@ describe('EngagementReportService', () => {
       prisma.course.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.getReport({ scope: EngagementScope.COURSE, courseId: 'missing' }),
+        service.getReport({ scope: EngagementScope.COURSE, courseId: 'missing' } as any),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('throws BadRequest for an invalid from date', async () => {
       await expect(
-        service.getReport({ from: 'not-a-date' }),
+        service.getReport({ from: 'not-a-date' } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -180,7 +180,7 @@ describe('EngagementReportService', () => {
         service.getReport({
           from: '2024-02-01T00:00:00.000Z',
           to: '2024-01-01T00:00:00.000Z',
-        }),
+        } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });

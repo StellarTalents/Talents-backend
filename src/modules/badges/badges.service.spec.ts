@@ -281,6 +281,7 @@ describe('BadgesService', () => {
             createMany: jest.fn().mockResolvedValue({}),
           },
           enrollment: {
+            count: jest.fn().mockResolvedValue(1),
             findMany: jest.fn().mockResolvedValue([
               { lessonProgress: [{ id: 'lesson-1' }] },
             ]),

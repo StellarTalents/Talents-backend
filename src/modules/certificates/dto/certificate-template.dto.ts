@@ -40,7 +40,7 @@ export class CertificateBrandingDto {
   @Matches(HEX_COLOR, { message: 'secondaryColor must be a hex color in the form #RRGGBB' })
   secondaryColor?: string;
 
-  @ApiPropertyOptional({ example: 'https://cdn.sorobanlard.com/brand/logo.png' })
+  @ApiPropertyOptional({ example: 'https://cdn.stellartalents.com/brand/logo.png' })
   @IsOptional()
   @IsUrl()
   logoUrl?: string;
@@ -56,7 +56,7 @@ export class CertificateBrandingDto {
   @MaxLength(80)
   fontFamily?: string;
 
-  @ApiPropertyOptional({ example: 'Verify this credential at sorobanlard.com/certificates' })
+  @ApiPropertyOptional({ example: 'Verify this credential at stellartalents.com/certificates' })
   @IsOptional()
   @IsString()
   @MaxLength(240)

@@ -1,82 +1,62 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { ReportTargetType, ReportStatus } from '@prisma/client';
 import { ReportsService } from './reports.service';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 describe('ReportsService', () => {
-  let service: ReportsService;
-  let prisma: {
-    report: {
-      create: jest.Mock;
-      findMany: jest.Mock;
-      findUnique: jest.Mock;
-      update: jest.Mock;
-      delete: jest.Mock;
-      count: jest.Mock;
-    };
+  const prisma = {
+    user: { findUnique: jest.fn() },
+    course: { findUnique: jest.fn() },
+    discussionComment: { findUnique: jest.fn() },
+    abuseReport: {
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+    },
   };
+  const service = new ReportsService(prisma as unknown as PrismaService);
+  const dto = {
+    targetType: ReportTargetType.COURSE,
+    targetId: 'course-1',
+    category: 'SPAM',
+    description: 'Misleading course details',
+  } as any;
 
-  beforeEach(async () => {
-    prisma = {
-      report: {
-        create: jest.fn(),
-        findMany: jest.fn(),
-        findUnique: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
-        count: jest.fn(),
-      },
-    };
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ReportsService,
-        { provide: PrismaService, useValue: prisma },
-      ],
-    }).compile();
-
-    service = module.get<ReportsService>(ReportsService);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.user.findUnique.mockResolvedValue({ id: 'reporter-1' });
+    prisma.course.findUnique.mockResolvedValue({ id: 'course-1' });
+    prisma.abuseReport.findFirst.mockResolvedValue(null);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('validates the reporter and target before creating an abuse report', async () => {
+    const created = { id: 'report-1', reporterId: 'reporter-1', ...dto };
+    prisma.abuseReport.create.mockResolvedValue(created);
+
+    await expect(service.create('reporter-1', dto)).resolves.toBe(created);
+    expect(prisma.course.findUnique).toHaveBeenCalledWith({ where: { id: 'course-1' } });
+    expect(prisma.abuseReport.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      reporterId: 'reporter-1', targetType: ReportTargetType.COURSE, targetId: 'course-1',
+    }) });
   });
 
-  describe('happy path', () => {
-    it('delegates to Prisma when creating a report', async () => {
-      const dto = { title: 'Q1', type: 'ENGAGEMENT' } as any;
-      const created = { id: 'r1', ...dto };
-      prisma.report.create.mockResolvedValue(created);
+  it('rejects missing reporters, targets, and duplicate open reports', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+    await expect(service.create('missing', dto)).rejects.toBeInstanceOf(NotFoundException);
 
-      const result = await (service as any).create(dto);
+    prisma.user.findUnique.mockResolvedValue({ id: 'reporter-1' });
+    prisma.course.findUnique.mockResolvedValue(null);
+    await expect(service.create('reporter-1', dto)).rejects.toBeInstanceOf(NotFoundException);
 
-      expect(prisma.report.create).toHaveBeenCalledWith({ data: dto });
-      expect(result).toEqual(created);
-    });
-
-    it('returns a list of reports', async () => {
-      const rows = [{ id: 'r1' }, { id: 'r2' }];
-      prisma.report.findMany.mockResolvedValue(rows);
-
-      const result = await (service as any).findAll();
-
-      expect(prisma.report.findMany).toHaveBeenCalled();
-      expect(result).toEqual(rows);
-    });
+    prisma.course.findUnique.mockResolvedValue({ id: 'course-1' });
+    prisma.abuseReport.findFirst.mockResolvedValue({ id: 'existing', status: ReportStatus.PENDING });
+    await expect(service.create('reporter-1', dto)).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.abuseReport.create).not.toHaveBeenCalled();
   });
 
-  describe('error path', () => {
-    it('propagates Prisma errors on create', async () => {
-      prisma.report.create.mockRejectedValue(new Error('db down'));
-
-      await expect((service as any).create({ title: 'x' })).rejects.toThrow(
-        'db down',
-      );
-    });
-
-    it('throws when a report is not found', async () => {
-      prisma.report.findUnique.mockResolvedValue(null);
-
-      await expect((service as any).findOne('missing')).rejects.toThrow();
-    });
+  it('prevents a user from reporting their own profile', async () => {
+    const profile = { ...dto, targetType: ReportTargetType.PROFILE, targetId: 'reporter-1' };
+    await expect(service.create('reporter-1', profile)).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.abuseReport.create).not.toHaveBeenCalled();
   });
 });

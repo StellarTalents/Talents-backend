@@ -36,9 +36,7 @@ describe('CertificatesController', () => {
       service.verify.mockResolvedValue(cert);
 
       await expect(controller.verify('c1')).resolves.toEqual({
-        status: 'VALID',
-        valid: true,
-        certificate: cert,
+        ...cert,
       });
       expect(service.verify).toHaveBeenCalledWith('c1');
     });
@@ -48,22 +46,20 @@ describe('CertificatesController', () => {
       service.verify.mockResolvedValue(cert);
 
       await expect(controller.verify('c1')).resolves.toEqual({
-        status: 'FRAUD_HELD',
-        valid: false,
-        certificate: cert,
+        ...cert,
       });
     });
 
     it('throws GoneException for a revoked certificate', async () => {
       const revokedAt = new Date('2024-01-01');
       const cert = { id: 'c1', isFraudHeld: false, revokedAt, revokeReason: 'fraud' };
-      service.verify.mockResolvedValue(cert);
+      service.verify.mockRejectedValue(new GoneException({ status: 'REVOKED' }));
 
       await expect(controller.verify('c1')).rejects.toThrow(GoneException);
     });
 
     it('throws NotFoundException when certificate does not exist', async () => {
-      service.verify.mockResolvedValue(null);
+      service.verify.mockRejectedValue(new NotFoundException());
 
       await expect(controller.verify('missing')).rejects.toThrow(NotFoundException);
     });

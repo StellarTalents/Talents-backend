@@ -48,7 +48,7 @@ the poller as a single instance (or add a leader-election lock) in production.
 | Poll interval | **5 seconds** | Hard-coded via `@Cron(CronExpression.EVERY_5_SECONDS)` |
 | Schedule timezone | Process default | Interval-based, not wall-clock based |
 | Events per RPC call | **100** | `limit: 100` in `StellarService.fetchContractEvents` |
-| Contract filter | `SOROBANLARD_CONTRACT_ID` | Only events emitted by the configured contract |
+| Contract filter | `STELLARTALENTS_CONTRACT_ID` | Only events emitted by the configured contract |
 | Start ledger | `lastProcessedLedger` | Checkpoint value, or a cold-start lookback |
 
 `EVENT_POLLING_INTERVAL_MS` exists in `.env.example` but is **not currently
@@ -260,7 +260,7 @@ checkpoint row. Use this procedure:
 ## 8. Operational checklist
 
 - [ ] Run exactly one poller instance (or add a distributed lock before scaling).
-- [ ] Keep `SOROBANLARD_CONTRACT_ID` and `STELLAR_RPC_URL` stable; a checkpoint
+- [ ] Keep `STELLARTALENTS_CONTRACT_ID` and `STELLAR_RPC_URL` stable; a checkpoint
       from another network is rejected only when it is ahead of the local tip.
 - [ ] Monitor `GET /health/checkpoint` for stale `lastPolledAt` and write failures.
 - [ ] Monitor `chain_events` growth and alert on unknown event names.

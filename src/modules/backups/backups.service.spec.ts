@@ -276,70 +276,47 @@ describe("BackupsService", () => {
 
       expect(report.warnings).toEqual(
         expect.arrayContaining([
-          expect.stringContaining("duplicate position"),
-          expect.stringContaining("has no lessons"),
+          expect.stringContaining("Duplicate module position"),
+          expect.stringContaining("contains no lessons"),
         ]),
       );
     });
   });
 
-  describe("getBackupById", () => {
-    it("should return the backup when found", async () => {
-      const backup = { id: "backup-1", courseId: "course-123" };
-      mockPrisma.courseBackup.findUnique.mockResolvedValue(backup);
+  describe("getCourseBackupVersions", () => {
+    it("returns a paginated version list for an existing course", async () => {
+      const rows = [{ id: "b2", version: 2 }, { id: "b1", version: 1 }];
+      mockPrisma.course.findUnique.mockResolvedValue({ id: "course-123", instructorAddress: "GBB4NR2" });
+      mockPrisma.courseBackup.findMany.mockResolvedValue(rows);
+      mockPrisma.courseBackup.count.mockResolvedValue(2);
 
-      const result = await service.getBackupById("backup-1");
-
-      expect(mockPrisma.courseBackup.findUnique).toHaveBeenCalledWith({
-        where: { id: "backup-1" },
+      await expect(service.getCourseBackupVersions("course-123", undefined, 1, 10)).resolves.toMatchObject({
+        data: rows, meta: { total: 2, page: 1, limit: 10, totalPages: 1 },
       });
-      expect(result).toEqual(backup);
+      expect(mockPrisma.courseBackup.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: { courseId: "course-123" }, orderBy: { version: "desc" }, skip: 0, take: 10,
+      }));
     });
 
-    it("should throw NotFoundException when backup is missing", async () => {
-      mockPrisma.courseBackup.findUnique.mockResolvedValue(null);
-
-      await expect(service.getBackupById("missing")).rejects.toThrow(
-        NotFoundException,
-      );
+    it("throws when the requested course does not exist", async () => {
+      mockPrisma.course.findUnique.mockResolvedValue(null);
+      await expect(service.getCourseBackupVersions("missing")).rejects.toThrow(NotFoundException);
     });
   });
 
-  describe("listCourseBackups", () => {
-    it("should return backups for a course ordered by version", async () => {
-      const backups = [{ id: "b1", version: 2 }, { id: "b2", version: 1 }];
-      mockPrisma.courseBackup.findMany.mockResolvedValue(backups);
-
-      const result = await service.listCourseBackups("course-123");
-
-      expect(mockPrisma.courseBackup.findMany).toHaveBeenCalledWith({
-        where: { courseId: "course-123" },
-        orderBy: { version: "desc" },
-      });
-      expect(result).toEqual(backups);
-    });
-  });
-
-  describe("restoreCourseBackup", () => {
-    it("should throw NotFoundException when backup does not exist", async () => {
-      mockPrisma.courseBackup.findUnique.mockResolvedValue(null);
-
-      await expect(
-        service.restoreCourseBackup("missing", { id: "u-1", role: UserRole.ADMIN }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it("should throw BadRequestException when backup is not completed", async () => {
+  describe("downloadBackup", () => {
+    it("requires a completed backup and records successful downloads", async () => {
       mockPrisma.courseBackup.findUnique.mockResolvedValue({
-        id: "backup-1",
-        courseId: "course-123",
-        status: CourseBackupStatus.FAILED,
-        data: {},
+        id: "backup-1", courseId: "course-123", version: 2,
+        status: CourseBackupStatus.COMPLETED, payload: { course: sampleCourse },
+        checksum: "abc", fileSizeBytes: 100,
+        course: { id: "course-123", instructorAddress: "GBB4NR2", title: "Sewing Basics" },
       });
-
-      await expect(
-        service.restoreCourseBackup("backup-1", { id: "u-1", role: UserRole.ADMIN }),
-      ).rejects.toThrow(BadRequestException);
+      const result = await service.downloadBackup("backup-1", { id: "u-1", role: UserRole.ADMIN });
+      expect(result).toMatchObject({ filename: "course-course-123-v2.json", checksum: "abc" });
+      expect(mockPrisma.courseBackup.update).toHaveBeenCalledWith({
+        where: { id: "backup-1" }, data: { downloadCount: { increment: 1 }, lastDownloadedAt: expect.any(Date) },
+      });
     });
   });
 });

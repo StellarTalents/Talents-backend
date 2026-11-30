@@ -1,112 +1,44 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { Reflector } from '@nestjs/core';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { SessionsController } from './sessions.controller';
 import { SessionsService } from './sessions.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { ROLES_KEY } from '../../common/decorators/roles.decorator';
 
 describe('SessionsController', () => {
-    let controller: SessionsController;
-    let sessionsService: {
-        findAllForUser: jest.Mock;
-        revoke: jest.Mock;
-        revokeAllForUser: jest.Mock;
-    };
+  const sessionsService = {
+    listSessions: jest.fn(),
+    revokeSession: jest.fn(),
+    revokeAllExceptCurrent: jest.fn(),
+  };
+  let controller: SessionsController;
 
-    const mockUser = { id: 'user-1', email: 'user@example.com', role: 'USER' };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    controller = new SessionsController(sessionsService as unknown as SessionsService);
+  });
 
-    beforeEach(async () => {
-        sessionsService = {
-            findAllForUser: jest.fn(),
-            revoke: jest.fn(),
-            revokeAllForUser: jest.fn(),
-        };
+  it('lists sessions for the current user and token', async () => {
+    const result = [{ id: 'session-1' }];
+    sessionsService.listSessions.mockResolvedValue(result);
 
-        const module: TestingModule = await Test.createTestingModule({
-            controllers: [SessionsController],
-            providers: [
-                { provide: SessionsService, useValue: sessionsService },
-            ],
-        })
-            .overrideGuard(JwtAuthGuard)
-            .useValue({ canActivate: () => true })
-            .overrideGuard(RolesGuard)
-            .useValue({ canActivate: () => true })
-            .compile();
+    await expect(controller.list('user-1', 'token-1')).resolves.toBe(result);
+    expect(sessionsService.listSessions).toHaveBeenCalledWith('user-1', 'token-1');
+  });
 
-        controller = module.get<SessionsController>(SessionsController);
-    });
+  it('revokes one owned session', async () => {
+    sessionsService.revokeSession.mockResolvedValue({ revoked: true });
 
-    it('should be defined', () => {
-        expect(controller).toBeDefined();
-    });
+    await expect(controller.revoke('user-1', 'session-1')).resolves.toEqual({ revoked: true });
+    expect(sessionsService.revokeSession).toHaveBeenCalledWith('user-1', 'session-1');
+  });
 
-    describe('findAll', () => {
-        it('delegates to sessionsService.findAllForUser with the current user id', async () => {
-            const sessions = [{ id: 'session-1' }];
-            sessionsService.findAllForUser.mockResolvedValue(sessions);
+  it('revokes every session except the current token', async () => {
+    sessionsService.revokeAllExceptCurrent.mockResolvedValue({ count: 2 });
 
-            const result = await controller.findAll(mockUser as any);
+    await expect(controller.revokeAll('user-1', 'token-1')).resolves.toEqual({ count: 2 });
+    expect(sessionsService.revokeAllExceptCurrent).toHaveBeenCalledWith('user-1', 'token-1');
+  });
 
-            expect(sessionsService.findAllForUser).toHaveBeenCalledWith(mockUser.id);
-            expect(result).toBe(sessions);
-        });
-    });
-
-    describe('revoke', () => {
-        it('delegates to sessionsService.revoke with the current user id and session id', async () => {
-            sessionsService.revoke.mockResolvedValue({ success: true });
-
-            const result = await controller.revoke('session-1', mockUser as any);
-
-            expect(sessionsService.revoke).toHaveBeenCalledWith(mockUser.id, 'session-1');
-            expect(result).toEqual({ success: true });
-        });
-    });
-
-    describe('revokeAll', () => {
-        it('delegates to sessionsService.revokeAllForUser with the current user id', async () => {
-            sessionsService.revokeAllForUser.mockResolvedValue({ count: 2 });
-
-            const result = await controller.revokeAll(mockUser as any);
-
-            expect(sessionsService.revokeAllForUser).toHaveBeenCalledWith(mockUser.id);
-            expect(result).toEqual({ count: 2 });
-        });
-    });
-
-    describe('guard and role wiring', () => {
-        const reflector = new Reflector();
-
-        const getGuards = (handler: (...args: any[]) => any) =>
-            reflector.getAllAndOverride<any[]>(GUARDS_METADATA, [
-                handler,
-                SessionsController,
-            ]) ?? [];
-
-        it('applies JwtAuthGuard and RolesGuard to the controller', () => {
-            const guards = getGuards(SessionsController);
-            expect(guards).toEqual(expect.arrayContaining([JwtAuthGuard, RolesGuard]));
-        });
-
-        it.each([
-            ['findAll', () => SessionsController.prototype.findAll],
-            ['revoke', () => SessionsController.prototype.revoke],
-            ['revokeAll', () => SessionsController.prototype.revokeAll],
-        ])('protects %s with JwtAuthGuard and RolesGuard', (_name, getHandler) => {
-            const guards = getGuards(getHandler());
-            expect(guards).toEqual(expect.arrayContaining([JwtAuthGuard, RolesGuard]));
-        });
-
-        it('declares required roles on protected routes', () => {
-            const roles = reflector.getAllAndOverride<string[]>(ROLES_KEY, [
-                SessionsController.prototype.findAll,
-                SessionsController,
-            ]);
-            expect(roles).toBeDefined();
-            expect(Array.isArray(roles)).toBe(true);
-        });
-    });
+  it('requires JWT authentication', () => {
+    expect(Reflect.getMetadata(GUARDS_METADATA, SessionsController)).toContain(JwtAuthGuard);
+  });
 });

@@ -91,7 +91,7 @@ describe('ModerationService', () => {
       prisma.abuseReport.findMany.mockResolvedValue(
         Array.from({ length: DEFAULT_UNPUBLISH_THRESHOLD }, (_, i) => ({ reporterId: `r-${i}` })),
       );
-      prisma.course.findUnique.mockResolvedValue({ id: 'course-1', status: CourseStatus.PUBLISHED });
+      prisma.course.findUnique.mockResolvedValue({ id: 'course-1', status: CourseStatus.ACTIVE });
       prisma.course.update.mockResolvedValue({ id: 'course-1', status: CourseStatus.PAUSED });
 
       const result = await service.createFlag('reporter-1', baseDto as any);

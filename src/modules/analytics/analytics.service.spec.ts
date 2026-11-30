@@ -98,7 +98,10 @@ describe('AnalyticsService', () => {
         { eventType: 'click', _count: { _all: 4 } },
       ]);
 
-      const result = await service.getVolumeByEventType();
+      const result = await service.getVolumeByEventType(
+        '2026-01-01T00:00:00.000Z',
+        '2026-01-31T23:59:59.999Z',
+      );
       expect(result.total).toBe(14);
       expect(result.byEventType).toEqual([
         { eventType: 'page_view', count: 10 },
@@ -118,6 +121,8 @@ describe('AnalyticsService', () => {
         eventType: 'page_view',
         page: 1,
         limit: 10,
+        from: '2026-01-01T00:00:00.000Z',
+        to: '2026-01-31T23:59:59.999Z',
       });
 
       expect(result.data).toHaveLength(1);

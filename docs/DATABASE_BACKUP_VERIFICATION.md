@@ -62,7 +62,7 @@ AWS_REGION=us-east-1
 
 # Verification (Issue #169)
 BACKUP_VERIFY_ENABLED=true
-BACKUP_VERIFY_DATABASE_URL=postgresql://user:password@host:5432/sorobanlard_restore_test
+BACKUP_VERIFY_DATABASE_URL=postgresql://user:password@host:5432/stellartalents_restore_test
 ```
 
 | Variable | Required | Purpose |
@@ -76,7 +76,7 @@ BACKUP_VERIFY_DATABASE_URL=postgresql://user:password@host:5432/sorobanlard_rest
 ### Scratch database requirements
 
 - A dedicated PostgreSQL database that can be destroyed and recreated, e.g.
-  `sorobanlard_restore_test` on a separate host/instance if possible.
+  `stellartalents_restore_test` on a separate host/instance if possible.
 - The configured role must be able to create/drop schemas/tables and restore
   extensions used by the dump.
 - **Never reuse the production database URL, a read replica used for serving
@@ -148,7 +148,7 @@ Returns the verification result:
   "startedAt": "2026-10-21T03:30:00.000Z",
   "completedAt": "2026-10-21T03:31:12.000Z",
   "durationMs": 72000,
-  "backupKey": "database-backups/sorobanlard-2026-10-21T02-00-00-000Z.dump",
+  "backupKey": "database-backups/stellartalents-2026-10-21T02-00-00-000Z.dump",
   "backupLastModified": "2026-10-21T02:00:05.000Z",
   "sizeBytes": 12345678,
   "checksumVerified": true,

@@ -84,8 +84,8 @@ export class DbBackupService {
       const prefix = this.getObjectPrefix();
       const connection = this.parseDatabaseUrl(databaseUrl);
 
-      temporaryDirectory = await mkdtemp(join(tmpdir(), 'sorobanlard-db-backup-'));
-      const fileName = `sorobanlard-${this.toFileTimestamp(startedAt)}.dump`;
+      temporaryDirectory = await mkdtemp(join(tmpdir(), 'stellartalents-db-backup-'));
+      const fileName = `stellartalents-${this.toFileTimestamp(startedAt)}.dump`;
       const dumpPath = join(temporaryDirectory, fileName);
       objectKey = `${prefix}/${fileName}`;
 

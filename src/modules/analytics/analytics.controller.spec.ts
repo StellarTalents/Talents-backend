@@ -123,7 +123,7 @@ describe('AnalyticsController (Role Authorization)', () => {
       const mockRequest = { ip: '192.168.1.1' } as any;
 
       mockAnalyticsService.trackEventsBatch.mockResolvedValue({
-        inserted: 2,
+        ingested: 2,
         failed: 0,
       });
 
@@ -140,7 +140,7 @@ describe('AnalyticsController (Role Authorization)', () => {
           ipAddress: '192.168.1.1',
         }),
       );
-      expect(result.inserted).toBe(2);
+      expect(result.ingested).toBe(2);
     });
   });
 

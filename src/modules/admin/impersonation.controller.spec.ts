@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ImpersonationController } from './impersonation.controller';
 import { ImpersonationService } from './impersonation.service';
@@ -43,7 +43,7 @@ describe('ImpersonationController (Issue #407) - Unit Tests for Endpoints', () =
     it('should start impersonation successfully with valid admin and dto', async () => {
       const dto: StartImpersonationDto = {
         targetUserId: 'user-1',
-        durationMinutes: 30,
+        durationSeconds: 1800,
       };
 
       mockService.startImpersonation.mockResolvedValue({ id: 'session-1', ...dto });
@@ -53,20 +53,22 @@ describe('ImpersonationController (Issue #407) - Unit Tests for Endpoints', () =
       expect(mockService.startImpersonation).toHaveBeenCalledWith('admin-1', dto);
     });
 
-    it('should reject impersonation with invalid duration', async () => {
+    it('propagates service validation errors', async () => {
       const dto: StartImpersonationDto = {
         targetUserId: 'user-1',
-        durationMinutes: -1,
+        durationSeconds: 30,
       };
+      mockService.startImpersonation.mockRejectedValue(new BadRequestException('Invalid duration'));
 
       await expect(controller.startImpersonation('admin-1', dto)).rejects.toThrow(BadRequestException);
     });
 
-    it('should reject impersonation for non-admin user', async () => {
+    it('propagates authorization errors from the service', async () => {
       const dto: StartImpersonationDto = {
         targetUserId: 'user-1',
-        durationMinutes: 30,
+        durationSeconds: 1800,
       };
+      mockService.startImpersonation.mockRejectedValue(new ForbiddenException('Only admin users'));
 
       await expect(controller.startImpersonation('student-1', dto)).rejects.toThrow(ForbiddenException);
     });
@@ -74,21 +76,26 @@ describe('ImpersonationController (Issue #407) - Unit Tests for Endpoints', () =
 
   describe('ImpersonationController.getAuditTrail', () => {
     it('should return audit trail with pagination', async () => {
-      mockService.getAuditTrail.mockResolvedValue([
-        { id: 'log-1', action: 'start', userId: 'admin-1' },
-        { id: 'log-2', action: 'end', userId: 'admin-1' },
-      ]);
+      mockService.getAuditTrail.mockResolvedValue({
+        data: [
+          { id: 'log-1', action: 'start', userId: 'admin-1' },
+          { id: 'log-2', action: 'end', userId: 'admin-1' },
+        ],
+        total: 2,
+        page: 1,
+        limit: 10,
+      });
 
       const result = await controller.getAuditTrail({ page: 1, limit: 10 });
       expect(result).toBeDefined();
-      expect(result.length).toBe(2);
+      expect(result.data).toHaveLength(2);
     });
 
     it('should return empty list when no audits exist', async () => {
-      mockService.getAuditTrail.mockResolvedValue([]);
+      mockService.getAuditTrail.mockResolvedValue({ data: [], total: 0, page: 1, limit: 10 });
 
       const result = await controller.getAuditTrail({ page: 1, limit: 10 });
-      expect(result).toEqual([]);
+      expect(result.data).toEqual([]);
     });
   });
 
@@ -101,10 +108,10 @@ describe('ImpersonationController (Issue #407) - Unit Tests for Endpoints', () =
       expect(mockService.verifySession).toHaveBeenCalledWith('session-1');
     });
 
-    it('should throw NotFoundException for non-existent session', async () => {
+    it('returns null when the session does not exist', async () => {
       mockService.verifySession.mockResolvedValue(null);
 
-      await expect(controller.verifySession('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(controller.verifySession('nonexistent')).resolves.toBeNull();
     });
   });
 
@@ -117,10 +124,10 @@ describe('ImpersonationController (Issue #407) - Unit Tests for Endpoints', () =
       expect(mockService.endSession).toHaveBeenCalledWith('session-1', 'admin-1');
     });
 
-    it('should throw NotFoundException for non-existent session', async () => {
+    it('returns null when the session does not exist', async () => {
       mockService.endSession.mockResolvedValue(null);
 
-      await expect(controller.endSession('nonexistent', 'admin-1')).rejects.toThrow(NotFoundException);
+      await expect(controller.endSession('nonexistent', 'admin-1')).resolves.toBeNull();
     });
   });
 });

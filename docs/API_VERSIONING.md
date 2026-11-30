@@ -13,7 +13,7 @@ StellarTalents repositories:
 The API uses **URL major-versioning**:
 
 ```
-https://api.sorobanlard.com/api/v1/...
+https://api.stellartalents.com/api/v1/...
 ```
 
 `API_PREFIX` defaults to `api/v1` (`src/main.ts`) and is the single source of
@@ -88,7 +88,7 @@ response headers on every call:
 ```http
 Deprecation: @1767225600
 Sunset: Wed, 01 Apr 2026 00:00:00 GMT
-Link: <https://api.sorobanlard.com/docs/changelog#deprecate-old-endpoint>; rel="deprecation"; type="text/html"
+Link: <https://api.stellartalents.com/docs/changelog#deprecate-old-endpoint>; rel="deprecation"; type="text/html"
 Warning: 299 - "This endpoint is deprecated and will be removed on 2026-04-01. Use /api/v1/new-endpoint instead."
 ```
 

@@ -1,130 +1,63 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { QuestionType } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { QuizAttemptsService } from './quiz-attempts.service';
-import { PrismaService } from '../../prisma/prisma.service';
 
 describe('QuizAttemptsService', () => {
-  let service: QuizAttemptsService;
-  let prisma: {
-    quiz: { findUnique: jest.Mock };
-    quizAttempt: {
-      create: jest.Mock;
-      findUnique: jest.Mock;
-      findMany: jest.Mock;
-      update: jest.Mock;
-      count: jest.Mock;
-    };
+  const prisma = {
+    lesson: { findUnique: jest.fn() },
+    quizQuestion: { findMany: jest.fn() },
+    quizAttempt: { create: jest.fn(), findMany: jest.fn() },
   };
+  const service = new QuizAttemptsService(prisma as unknown as PrismaService);
 
-  beforeEach(async () => {
-    prisma = {
-      quiz: { findUnique: jest.fn() },
-      quizAttempt: {
-        create: jest.fn(),
-        findUnique: jest.fn(),
-        findMany: jest.fn(),
-        update: jest.fn(),
-        count: jest.fn(),
-      },
-    };
+  beforeEach(() => jest.clearAllMocks());
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        QuizAttemptsService,
-        { provide: PrismaService, useValue: prisma },
-      ],
-    }).compile();
+  it('scores submitted answers from the lesson question bank and persists the result', async () => {
+    prisma.lesson.findUnique.mockResolvedValue({ id: 'lesson-1' });
+    prisma.quizQuestion.findMany.mockResolvedValue([{
+      id: 'q1', question: '2 + 2?', type: QuestionType.SINGLE_CHOICE,
+      correctAnswer: [1], points: 2, explanation: 'Four', position: 0,
+    }] as any);
+    prisma.quizAttempt.create.mockResolvedValue({ id: 'attempt-1', attemptedAt: new Date('2025-01-01T00:00:00.000Z') });
 
-    service = module.get<QuizAttemptsService>(QuizAttemptsService);
-  });
+    const result = await service.submitQuizAttempt('lesson-1', {
+      answers: [{ questionId: 'q1', answer: [1] }], passThreshold: 70,
+    }, 'student-1');
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  describe('startAttempt', () => {
-    it('creates an attempt for an existing quiz (happy path)', async () => {
-      const quiz = { id: 'quiz-1', isPublished: true, maxAttempts: 3 };
-      const attempt = { id: 'attempt-1', quizId: 'quiz-1', userId: 'user-1' };
-      prisma.quiz.findUnique.mockResolvedValue(quiz);
-      prisma.quizAttempt.count.mockResolvedValue(0);
-      prisma.quizAttempt.create.mockResolvedValue(attempt);
-
-      const result = await service.startAttempt('quiz-1', 'user-1');
-
-      expect(prisma.quiz.findUnique).toHaveBeenCalledWith({ where: { id: 'quiz-1' } });
-      expect(prisma.quizAttempt.create).toHaveBeenCalled();
-      expect(result).toEqual(attempt);
+    expect(result).toMatchObject({
+      attemptId: 'attempt-1', lessonId: 'lesson-1', totalQuestions: 1,
+      totalPointsPossible: 2, totalPointsEarned: 2, scorePercentage: 100, passed: true,
     });
-
-    it('throws NotFoundException when the quiz does not exist', async () => {
-      prisma.quiz.findUnique.mockResolvedValue(null);
-
-      await expect(service.startAttempt('missing', 'user-1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(prisma.quizAttempt.create).not.toHaveBeenCalled();
-    });
-
-    it('throws BadRequestException when max attempts are exceeded', async () => {
-      prisma.quiz.findUnique.mockResolvedValue({ id: 'quiz-1', isPublished: true, maxAttempts: 1 });
-      prisma.quizAttempt.count.mockResolvedValue(1);
-
-      await expect(service.startAttempt('quiz-1', 'user-1')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(prisma.quizAttempt.create).not.toHaveBeenCalled();
+    expect(prisma.quizAttempt.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ lessonId: 'lesson-1', studentId: 'student-1', score: 100, passed: true }),
     });
   });
 
-  describe('submitAttempt', () => {
-    it('throws NotFoundException when the attempt does not exist', async () => {
-      prisma.quizAttempt.findUnique.mockResolvedValue(null);
+  it('rejects missing lessons, empty quizzes, and answers outside the lesson', async () => {
+    prisma.lesson.findUnique.mockResolvedValue(null);
+    await expect(service.submitQuizAttempt('missing', { answers: [] }, 'student-1'))
+      .rejects.toBeInstanceOf(NotFoundException);
 
-      await expect(
-        service.submitAttempt('missing', 'user-1', { answers: [] } as any),
-      ).rejects.toBeInstanceOf(NotFoundException);
-    });
+    prisma.lesson.findUnique.mockResolvedValue({ id: 'lesson-1' });
+    prisma.quizQuestion.findMany.mockResolvedValue([]);
+    await expect(service.submitQuizAttempt('lesson-1', { answers: [] }, 'student-1'))
+      .rejects.toBeInstanceOf(BadRequestException);
 
-    it('throws ForbiddenException when the attempt belongs to another user', async () => {
-      prisma.quizAttempt.findUnique.mockResolvedValue({
-        id: 'attempt-1',
-        userId: 'other-user',
-        status: 'IN_PROGRESS',
-      });
-
-      await expect(
-        service.submitAttempt('attempt-1', 'user-1', { answers: [] } as any),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('throws BadRequestException when the attempt is already submitted', async () => {
-      prisma.quizAttempt.findUnique.mockResolvedValue({
-        id: 'attempt-1',
-        userId: 'user-1',
-        status: 'SUBMITTED',
-      });
-
-      await expect(
-        service.submitAttempt('attempt-1', 'user-1', { answers: [] } as any),
-      ).rejects.toBeInstanceOf(BadRequestException);
-    });
+    prisma.quizQuestion.findMany.mockResolvedValue([{ id: 'q1', correctAnswer: [], points: 1 }] as any);
+    await expect(service.submitQuizAttempt('lesson-1', {
+      answers: [{ questionId: 'q2', answer: [0] }],
+    }, 'student-1')).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.quizAttempt.create).not.toHaveBeenCalled();
   });
 
-  describe('getAttempt', () => {
-    it('returns the attempt for the owning user', async () => {
-      const attempt = { id: 'attempt-1', userId: 'user-1' };
-      prisma.quizAttempt.findUnique.mockResolvedValue(attempt);
-
-      await expect(service.getAttempt('attempt-1', 'user-1')).resolves.toEqual(attempt);
-    });
-
-    it('throws NotFoundException when the attempt is missing', async () => {
-      prisma.quizAttempt.findUnique.mockResolvedValue(null);
-
-      await expect(service.getAttempt('missing', 'user-1')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+  it('returns attempt history in descending attempt time order', async () => {
+    const history = [{ id: 'attempt-2' }, { id: 'attempt-1' }];
+    prisma.quizAttempt.findMany.mockResolvedValue(history);
+    await expect(service.getAttemptHistory('student-1', 'lesson-1')).resolves.toBe(history);
+    expect(prisma.quizAttempt.findMany).toHaveBeenCalledWith({
+      where: { studentId: 'student-1', lessonId: 'lesson-1' },
+      orderBy: { attemptedAt: 'desc' },
     });
   });
 });

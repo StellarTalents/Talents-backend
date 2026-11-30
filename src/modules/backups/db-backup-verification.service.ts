@@ -152,7 +152,7 @@ export class DbBackupVerificationService {
       }
 
       temporaryDirectory = await mkdtemp(
-        join(tmpdir(), 'sorobanlard-backup-verify-'),
+        join(tmpdir(), 'stellartalents-backup-verify-'),
       );
       const dumpPath = join(temporaryDirectory, 'latest.dump');
 

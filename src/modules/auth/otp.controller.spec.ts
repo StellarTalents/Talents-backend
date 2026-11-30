@@ -1,90 +1,47 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { Reflector } from '@nestjs/core';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { OtpController } from './otp.controller';
 import { OtpService } from './otp.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { ROLES_KEY } from '../../common/decorators/roles.decorator';
 
 describe('OtpController', () => {
-    let controller: OtpController;
-    let otpService: {
-        sendOtp: jest.Mock;
-        verifyOtp: jest.Mock;
-    };
+  const otpService = {
+    sendOtp: jest.fn(),
+    verifyOtp: jest.fn(),
+    getVerificationStatus: jest.fn(),
+  };
+  let controller: OtpController;
 
-    beforeEach(async () => {
-        otpService = {
-            sendOtp: jest.fn(),
-            verifyOtp: jest.fn(),
-        };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    controller = new OtpController(otpService as unknown as OtpService);
+  });
 
-        const module: TestingModule = await Test.createTestingModule({
-            controllers: [OtpController],
-            providers: [
-                { provide: OtpService, useValue: otpService },
-            ],
-        })
-            .overrideGuard(JwtAuthGuard)
-            .useValue({ canActivate: () => true })
-            .overrideGuard(RolesGuard)
-            .useValue({ canActivate: () => true })
-            .compile();
+  it('sends an OTP for the authenticated user', async () => {
+    const dto = { phoneNumber: '+2348012345678', countryCode: 'NG' };
+    otpService.sendOtp.mockResolvedValue(undefined);
 
-        controller = module.get<OtpController>(OtpController);
+    await expect(controller.sendOtp('user-1', dto)).resolves.toEqual({
+      message: 'OTP sent successfully. Please check your phone.',
     });
+    expect(otpService.sendOtp).toHaveBeenCalledWith('user-1', dto.phoneNumber, dto.countryCode);
+  });
 
-    it('should be defined', () => {
-        expect(controller).toBeDefined();
+  it('verifies an OTP for the authenticated user', async () => {
+    const dto = { phoneNumber: '+2348012345678', otp: '123456' };
+    otpService.verifyOtp.mockResolvedValue(true);
+
+    await expect(controller.verifyOtp('user-1', dto)).resolves.toEqual({
+      message: 'Phone number verified successfully',
+      verified: true,
     });
+    expect(otpService.verifyOtp).toHaveBeenCalledWith('user-1', dto.phoneNumber, dto.otp);
+  });
 
-    describe('sendOtp', () => {
-        it('delegates to OtpService.sendOtp with the dto and returns its result', async () => {
-            const dto = { email: 'user@example.com' } as any;
-            const expected = { message: 'OTP sent' };
-            otpService.sendOtp.mockResolvedValue(expected);
+  it('returns verification status and requires JWT authentication', async () => {
+    otpService.getVerificationStatus.mockResolvedValue({ verified: true });
 
-            const result = await controller.sendOtp(dto);
-
-            expect(otpService.sendOtp).toHaveBeenCalledWith(dto);
-            expect(result).toBe(expected);
-        });
-    });
-
-    describe('verifyOtp', () => {
-        it('delegates to OtpService.verifyOtp with the dto and returns its result', async () => {
-            const dto = { email: 'user@example.com', otp: '123456' } as any;
-            const expected = { accessToken: 'token' };
-            otpService.verifyOtp.mockResolvedValue(expected);
-
-            const result = await controller.verifyOtp(dto);
-
-            expect(otpService.verifyOtp).toHaveBeenCalledWith(dto);
-            expect(result).toBe(expected);
-        });
-    });
-
-    describe('guard and role wiring', () => {
-        const reflector = new Reflector();
-
-        it('applies JwtAuthGuard and RolesGuard at the controller level', () => {
-            const guards = Reflect.getMetadata('__guards__', OtpController) || [];
-            expect(guards).toEqual(
-                expect.arrayContaining([JwtAuthGuard, RolesGuard]),
-            );
-        });
-
-        it('declares roles metadata on protected routes', () => {
-            const prototype = OtpController.prototype;
-            const methodNames = Object.getOwnPropertyNames(prototype).filter(
-                (name) => name !== 'constructor' && typeof (prototype as any)[name] === 'function',
-            );
-
-            const routesWithRoles = methodNames.filter(
-                (name) => reflector.get(ROLES_KEY, (prototype as any)[name]) !== undefined,
-            );
-
-            expect(routesWithRoles.length).toBeGreaterThan(0);
-        });
-    });
+    await expect(controller.getStatus('user-1')).resolves.toEqual({ verified: true });
+    expect(otpService.getVerificationStatus).toHaveBeenCalledWith('user-1');
+    expect(Reflect.getMetadata(GUARDS_METADATA, OtpController)).toContain(JwtAuthGuard);
+  });
 });

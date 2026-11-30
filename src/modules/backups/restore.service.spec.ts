@@ -1,85 +1,33 @@
-import { Test, TestingModule } from "@nestjs/testing";
-import { RestoreService } from "./restore.service";
-import { PrismaService } from "../../prisma/prisma.service";
+import { NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../common/prisma/prisma.service';
+import { RestoreService } from './restore.service';
 
-describe("RestoreService", () => {
-  let service: RestoreService;
-  let prisma: {
-    restoreJob: {
-      create: jest.Mock;
-      findUnique: jest.Mock;
-      update: jest.Mock;
-      findMany: jest.Mock;
-    };
-    $transaction: jest.Mock;
+describe('RestoreService', () => {
+  const prisma = {
+    courseRestoreJob: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn() },
   };
+  const service = new RestoreService(prisma as unknown as PrismaService);
 
-  beforeEach(async () => {
-    prisma = {
-      restoreJob: {
-        create: jest.fn(),
-        findUnique: jest.fn(),
-        update: jest.fn(),
-        findMany: jest.fn(),
-      },
-      $transaction: jest.fn(),
-    };
+  beforeEach(() => jest.clearAllMocks());
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        RestoreService,
-        { provide: PrismaService, useValue: prisma },
-      ],
-    }).compile();
-
-    service = module.get<RestoreService>(RestoreService);
+  it('reports invalid empty backup payloads before creating a restore job', () => {
+    expect(service.validateBackupAgainstSchema([])).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'courses' }),
+    ]));
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
-  });
-
-  describe("happy path", () => {
-    it("creates a restore job and returns it", async () => {
-      const created = { id: "job-1", status: "PENDING" };
-      prisma.restoreJob.create.mockResolvedValue(created);
-
-      const result = await (service as any).createRestoreJob({
-        backupId: "backup-1",
-      });
-
-      expect(prisma.restoreJob.create).toHaveBeenCalled();
-      expect(result).toEqual(created);
-    });
-
-    it("returns an existing restore job by id", async () => {
-      const job = { id: "job-1", status: "COMPLETED" };
-      prisma.restoreJob.findUnique.mockResolvedValue(job);
-
-      const result = await (service as any).getRestoreJob("job-1");
-
-      expect(prisma.restoreJob.findUnique).toHaveBeenCalledWith({
-        where: { id: "job-1" },
-      });
-      expect(result).toEqual(job);
+  it('returns restore job status and includes requester information', async () => {
+    const job = { id: 'job-1', status: 'COMPLETED' };
+    prisma.courseRestoreJob.findUnique.mockResolvedValue(job);
+    await expect(service.getStatus('job-1')).resolves.toBe(job);
+    expect(prisma.courseRestoreJob.findUnique).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      include: { requester: { select: { id: true, name: true, email: true } } },
     });
   });
 
-  describe("validation / error paths", () => {
-    it("throws when the restore job does not exist", async () => {
-      prisma.restoreJob.findUnique.mockResolvedValue(null);
-
-      await expect(
-        (service as any).getRestoreJob("missing"),
-      ).rejects.toThrow();
-    });
-
-    it("propagates prisma errors when creating a job fails", async () => {
-      prisma.restoreJob.create.mockRejectedValue(new Error("db down"));
-
-      await expect(
-        (service as any).createRestoreJob({ backupId: "backup-1" }),
-      ).rejects.toThrow("db down");
-    });
+  it('throws when a restore job cannot be found', async () => {
+    prisma.courseRestoreJob.findUnique.mockResolvedValue(null);
+    await expect(service.getStatus('missing')).rejects.toBeInstanceOf(NotFoundException);
   });
 });

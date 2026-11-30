@@ -24,8 +24,8 @@ const mockConfig = {
 };
 
 const DEFAULT_CONFIG: Record<string, string> = {
-  PUBLIC_API_URL: 'https://api.sorobanlard.test/api/v1/',
-  FRONTEND_URL: 'https://sorobanlard.test/',
+  PUBLIC_API_URL: 'https://api.stellartalents.test/api/v1/',
+  FRONTEND_URL: 'https://stellartalents.test/',
   PLATFORM_NAME: 'StellarTalents',
 };
 
@@ -39,7 +39,7 @@ const certificate = {
   isRevoked: false,
   issuedAt: new Date('2026-08-15T10:00:00.000Z'),
   student: { name: 'Jane Doe' },
-  course: { thumbnailUrl: 'https://cdn.sorobanlard.test/tailoring.png' },
+  course: { thumbnailUrl: 'https://cdn.stellartalents.test/tailoring.png' },
 };
 
 const share = {
@@ -96,10 +96,10 @@ describe('CertificateShareService', () => {
       });
       expect(result.certificateId).toBe(certificate.id);
       expect(result.shareUrl).toBe(
-        'https://api.sorobanlard.test/api/v1/certificates/share/public-token',
+        'https://api.stellartalents.test/api/v1/certificates/share/public-token',
       );
       expect(result.verificationUrl).toBe(
-        'https://sorobanlard.test/certificates/verify/CERT-ABC123',
+        'https://stellartalents.test/certificates/verify/CERT-ABC123',
       );
       expect(result.viewCount).toBe(4);
 
@@ -136,7 +136,7 @@ describe('CertificateShareService', () => {
 
     it('uses a placeholder holder name and the configured fallback image', async () => {
       configValues.CERTIFICATE_SHARE_IMAGE_URL =
-        'https://cdn.sorobanlard.test/default-share.png';
+        'https://cdn.stellartalents.test/default-share.png';
       mockPrisma.certificate.findUnique.mockResolvedValue({
         ...certificate,
         student: { name: null },
@@ -153,7 +153,7 @@ describe('CertificateShareService', () => {
         "Verify A StellarTalents learner's StellarTalents certificate for Professional Tailoring.",
       );
       expect(result.openGraph.image).toBe(
-        'https://cdn.sorobanlard.test/default-share.png',
+        'https://cdn.stellartalents.test/default-share.png',
       );
     });
 
@@ -237,7 +237,7 @@ describe('CertificateShareService', () => {
         expect.objectContaining({
           certificateId: certificate.id,
           shareUrl:
-            'https://api.sorobanlard.test/api/v1/certificates/share/public-token',
+            'https://api.stellartalents.test/api/v1/certificates/share/public-token',
           viewCount: 4,
         }),
       );
@@ -355,7 +355,7 @@ describe('CertificateShareService', () => {
   describe('share URL construction', () => {
     it('falls back to APP_BASE_URL and API_PREFIX when PUBLIC_API_URL is absent', async () => {
       delete configValues.PUBLIC_API_URL;
-      configValues.APP_BASE_URL = 'https://app.sorobanlard.test/';
+      configValues.APP_BASE_URL = 'https://app.stellartalents.test/';
       configValues.API_PREFIX = '/api/v2/';
       mockPrisma.certificate.findUnique.mockResolvedValue(certificate);
       mockPrisma.certificateShare.upsert.mockResolvedValue(share);
@@ -363,7 +363,7 @@ describe('CertificateShareService', () => {
       const result = await service.generateShareLink(certificate.id, 'student-1');
 
       expect(result.shareUrl).toBe(
-        'https://app.sorobanlard.test/api/v2/certificates/share/public-token',
+        'https://app.stellartalents.test/api/v2/certificates/share/public-token',
       );
     });
 
@@ -387,13 +387,13 @@ describe('CertificateShareService', () => {
 
     it('falls back to CORS_ORIGIN when FRONTEND_URL is absent', async () => {
       delete configValues.FRONTEND_URL;
-      configValues.CORS_ORIGIN = 'https://cors.sorobanlard.test/';
+      configValues.CORS_ORIGIN = 'https://cors.stellartalents.test/';
       mockPrisma.certificateShare.findUnique.mockResolvedValue(share);
 
       const result = await service.getShareMetadata(share.token);
 
       expect(result.verificationUrl).toBe(
-        'https://cors.sorobanlard.test/certificates/verify/CERT-ABC123',
+        'https://cors.stellartalents.test/certificates/verify/CERT-ABC123',
       );
     });
 
@@ -412,10 +412,10 @@ describe('CertificateShareService', () => {
       const result = await service.getShareMetadata(specialToken);
 
       expect(result.shareUrl).toBe(
-        `https://api.sorobanlard.test/api/v1/certificates/share/${encodeURIComponent(specialToken)}`,
+        `https://api.stellartalents.test/api/v1/certificates/share/${encodeURIComponent(specialToken)}`,
       );
       expect(result.verificationUrl).toBe(
-        `https://sorobanlard.test/certificates/verify/${encodeURIComponent(specialCertificate.id)}`,
+        `https://stellartalents.test/certificates/verify/${encodeURIComponent(specialCertificate.id)}`,
       );
       expect(result.linkedinMetadata.credentialUrl).toBe(result.shareUrl);
     });

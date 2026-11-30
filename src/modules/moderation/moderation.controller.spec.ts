@@ -25,7 +25,7 @@ describe('ModerationController', () => {
   });
 
   it('getDashboardListing applies default pagination', () => {
-    controller.getDashboardListing();
+    controller.getDashboardListing({} as any);
     expect(service.getDashboardListing).toHaveBeenCalledWith({
       status: undefined,
       targetType: undefined,
@@ -36,7 +36,9 @@ describe('ModerationController', () => {
   });
 
   it('getDashboardListing coerces page/limit and passes filters', () => {
-    controller.getDashboardListing('PENDING' as any, 'COURSE' as any, 'SPAM' as any, '3' as any, '25' as any);
+    controller.getDashboardListing({
+      status: 'PENDING', targetType: 'COURSE', category: 'SPAM', page: 3, limit: 25,
+    } as any);
     expect(service.getDashboardListing).toHaveBeenCalledWith({
       status: 'PENDING',
       targetType: 'COURSE',

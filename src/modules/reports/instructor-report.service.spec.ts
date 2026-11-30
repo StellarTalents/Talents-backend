@@ -77,7 +77,7 @@ describe('InstructorReportService', () => {
       expect(report.metrics.students).toEqual({
         enrollments: 2,
         completions: 1,
-        completionRate: 50,
+          completionRate: 0.5,
       });
       expect(report.metrics.revenue).toEqual({
         gross: 150,
@@ -87,7 +87,7 @@ describe('InstructorReportService', () => {
       expect(report.platformAverages).toEqual({
         instructorCount: 2,
         rating: 4,
-        completionRate: 50,
+          completionRate: 0.5,
         grossRevenuePerInstructor: 150,
         enrollmentsPerInstructor: 2,
       });

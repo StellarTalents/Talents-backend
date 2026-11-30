@@ -36,6 +36,7 @@ describe('QueueService', () => {
     expect(queue.add).toHaveBeenCalledWith(
       'send-notification-email',
       expect.objectContaining({ to: 'student@example.com' }),
+      expect.objectContaining({ attempts: 5 }),
     );
   });
 

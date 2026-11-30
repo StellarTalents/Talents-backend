@@ -295,7 +295,7 @@ export class NotificationsService {
 
       try {
         await this.transporter.sendMail({
-          from: this.config.get('EMAIL_FROM', 'noreply@sorobanlard.com'),
+          from: this.config.get('EMAIL_FROM', 'noreply@stellartalents.com'),
           to: recipient,
           subject: 'Your daily StellarTalents digest',
           text: `You have ${unreadNotifications.length} unread updates.`,
@@ -322,7 +322,7 @@ export class NotificationsService {
     const platformName = this.config.get('PLATFORM_NAME', 'StellarTalents');
     try {
       await this.transporter.sendMail({
-        from: this.config.get('EMAIL_FROM', 'noreply@sorobanlard.com'),
+        from: this.config.get('EMAIL_FROM', 'noreply@stellartalents.com'),
         to,
         subject: `🧾 ${platformName} — Invoice #${invoiceNumber}`,
         text: `Thank you for your purchase of "${courseTitle}". Your invoice #${invoiceNumber} is attached.`,
@@ -502,7 +502,7 @@ export class NotificationsService {
     };
 
     await this.transporter.sendMail({
-        from: this.config.get('EMAIL_FROM', 'noreply@sorobanlard.com'),
+        from: this.config.get('EMAIL_FROM', 'noreply@stellartalents.com'),
         to,
         subject: `${emoji[type] ?? '📬'} ${platformName} — ${subject}`,
         text,

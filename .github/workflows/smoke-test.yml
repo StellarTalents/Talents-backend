@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       base_url:
-        description: 'Base URL of the deployed environment (e.g. https://api.sorobanlard.com)'
+        description: 'Base URL of the deployed environment (e.g. https://api.stellartalents.com)'
         required: true
   schedule:
     - cron: '0 */6 * * *'

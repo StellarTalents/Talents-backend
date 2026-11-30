@@ -32,7 +32,7 @@ function resolveSentryRelease(): string {
     // Ignore unreadable env file; fall through to npm_package_version.
   }
 
-  return `sorobanlard-backend@${process.env.npm_package_version || '0.1.0'}`;
+  return `stellartalents-backend@${process.env.npm_package_version || '0.1.0'}`;
 }
 
 export function scrubSentryEvent<T>(event: T): T {

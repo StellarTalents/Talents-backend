@@ -292,7 +292,7 @@ export class DataExportService {
 
     return {
       jobId: job.id,
-      filename: `sorobanlard-data-export-${job.id}.json`,
+      filename: `stellartalents-data-export-${job.id}.json`,
       contentType: 'application/json',
       payload: job.payload,
       checksum: job.checksum,
@@ -339,7 +339,7 @@ export class DataExportService {
 
       const exportedAt = new Date().toISOString();
       const payload = {
-        format: 'sorobanlard-gdpr-data-export',
+        format: 'stellartalents-gdpr-data-export',
         version: 1,
         exportedAt,
         data: {

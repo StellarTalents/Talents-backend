@@ -29,7 +29,7 @@ describe('SmsService', () => {
   const configValues: Record<string, unknown> = {
     AFRICASTALKING_API_KEY: 'test-key',
     AFRICASTALKING_USERNAME: 'sandbox',
-    AFRICASTALKING_SENDER_ID: 'SOROBANLARD',
+    AFRICASTALKING_SENDER_ID: 'STELLARTALENTS',
   };
 
   const configGet = jest.fn((key: string, defaultValue?: unknown) =>
@@ -228,7 +228,7 @@ describe('SmsService', () => {
       expect(mockGatewaySend).toHaveBeenCalledWith({
         to: ['+2348012345678'],
         message: 'Hi Ada, your StellarTalents verification code is 123456. It expires in 10 minutes.',
-        from: 'SOROBANLARD',
+        from: 'STELLARTALENTS',
       });
 
       expect(mockPrisma.smsMessage.update).toHaveBeenCalledWith({

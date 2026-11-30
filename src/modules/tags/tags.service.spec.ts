@@ -28,13 +28,15 @@ describe('TagsService', () => {
       findUnique: jest.fn(),
     },
     courseTag: {
+      findUnique: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       findMany: jest.fn(),
     },
-    $transaction: jest.fn((fn) => fn(mockPrisma)),
+    $transaction: jest.fn(),
+    $executeRaw: jest.fn(),
   };
 
   const mockAuditLog = {
@@ -61,6 +63,10 @@ describe('TagsService', () => {
 
     service = module.get<TagsService>(TagsService);
     jest.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation((operation: any) =>
+      Array.isArray(operation) ? Promise.all(operation) : operation(mockPrisma),
+    );
+    mockPrisma.$executeRaw.mockResolvedValue(1);
     mockAuditLog.createEntry.mockResolvedValue({});
   });
 
@@ -211,11 +217,11 @@ describe('TagsService', () => {
     });
 
     it('throws ConflictException if new name conflicts with existing tag', async () => {
-      const existing = { ...baseTag, id: 'tag-2' };
+      const existing = { ...baseTag, id: 'tag-2', name: 'web-development' };
       mockPrisma.tag.findUnique.mockResolvedValueOnce(baseTag).mockResolvedValueOnce(existing);
 
       await expect(
-        service.update('tag-1', 'admin-1', { label: 'Web Design' }),
+        service.update('tag-1', 'admin-1', { label: 'Web Development' }),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -226,7 +232,7 @@ describe('TagsService', () => {
       mockPrisma.tag.delete.mockResolvedValue(baseTag);
 
       await expect(service.remove('tag-1', 'admin-1')).resolves.toEqual({
-        message: 'Tag deleted',
+        message: 'Tag "Web Design" deleted successfully',
       });
       expect(mockPrisma.tag.delete).toHaveBeenCalledWith({
         where: { id: 'tag-1' },
@@ -252,11 +258,16 @@ describe('TagsService', () => {
     it('attaches tag to course and increments usage count', async () => {
       mockPrisma.tag.findUnique.mockResolvedValue(baseTag);
       mockPrisma.course.findUnique.mockResolvedValue({ id: 'course-1' });
-      mockPrisma.courseTag.findFirst.mockResolvedValue(null);
-      mockPrisma.courseTag.create.mockResolvedValue({});
+      mockPrisma.courseTag.findUnique.mockResolvedValue(null);
+      mockPrisma.courseTag.create.mockResolvedValue({ courseId: 'course-1', tagId: 'tag-1' });
       mockPrisma.tag.update.mockResolvedValue({ ...baseTag, usageCount: 6 });
 
-      await service.attachToCourse('tag-1', 'admin-1', { courseId: 'course-1' });
+      await expect(
+        service.attachToCourse('tag-1', 'admin-1', { courseId: 'course-1' }),
+      ).resolves.toEqual({
+        message: 'Tag attached successfully',
+        courseTag: { courseId: 'course-1', tagId: 'tag-1' },
+      });
 
       expect(mockPrisma.courseTag.create).toHaveBeenCalledWith({
         data: { courseId: 'course-1', tagId: 'tag-1' },
@@ -267,32 +278,35 @@ describe('TagsService', () => {
       });
     });
 
-    it('throws ConflictException if tag already attached', async () => {
+    it('returns the existing link when the tag is already attached', async () => {
+      const existing = { courseId: 'course-1', tagId: 'tag-1' };
       mockPrisma.tag.findUnique.mockResolvedValue(baseTag);
       mockPrisma.course.findUnique.mockResolvedValue({ id: 'course-1' });
-      mockPrisma.courseTag.findFirst.mockResolvedValue({ courseId: 'course-1', tagId: 'tag-1' });
+      mockPrisma.courseTag.findUnique.mockResolvedValue(existing);
 
       await expect(
         service.attachToCourse('tag-1', 'admin-1', { courseId: 'course-1' }),
-      ).rejects.toThrow(ConflictException);
+      ).resolves.toEqual({
+        message: 'Tag is already attached to this course',
+        courseTag: existing,
+      });
     });
   });
 
   describe('detachFromCourse()', () => {
     it('detaches tag from course and decrements usage count', async () => {
       mockPrisma.tag.findUnique.mockResolvedValue(baseTag);
+      mockPrisma.courseTag.findUnique.mockResolvedValue({ courseId: 'course-1', tagId: 'tag-1' });
       mockPrisma.courseTag.delete.mockResolvedValue({});
-      mockPrisma.tag.update.mockResolvedValue({ ...baseTag, usageCount: 4 });
 
-      await service.detachFromCourse('tag-1', 'course-1', 'admin-1');
+      await expect(
+        service.detachFromCourse('tag-1', 'course-1', 'admin-1'),
+      ).resolves.toEqual({ message: 'Tag detached successfully' });
 
       expect(mockPrisma.courseTag.delete).toHaveBeenCalledWith({
         where: { courseId_tagId: { courseId: 'course-1', tagId: 'tag-1' } },
       });
-      expect(mockPrisma.tag.update).toHaveBeenCalledWith({
-        where: { id: 'tag-1' },
-        data: { usageCount: { decrement: 1 } },
-      });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -302,6 +316,7 @@ describe('TagsService', () => {
         { tag: baseTag },
         { tag: { ...baseTag, id: 'tag-2', label: 'JavaScript' } },
       ];
+      mockPrisma.course.findUnique.mockResolvedValue({ id: 'course-1' });
       mockPrisma.courseTag.findMany.mockResolvedValue(courseTags);
 
       const result = await service.findByCourse('course-1');
@@ -310,7 +325,7 @@ describe('TagsService', () => {
       expect(mockPrisma.courseTag.findMany).toHaveBeenCalledWith({
         where: { courseId: 'course-1' },
         include: { tag: true },
-        orderBy: { tag: { label: 'asc' } },
+        orderBy: { tag: { usageCount: 'desc' } },
       });
     });
   });

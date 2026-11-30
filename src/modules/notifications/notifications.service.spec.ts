@@ -65,7 +65,7 @@ describe('NotificationsService', () => {
     SMTP_USER: 'mailer',
     SMTP_PASS: 'secret',
     PLATFORM_NAME: 'StellarTalents',
-    EMAIL_FROM: 'noreply@sorobanlard.com',
+    EMAIL_FROM: 'noreply@stellartalents.com',
     FIREBASE_FCM_URL: 'https://fcm.test.local/send',
   };
 

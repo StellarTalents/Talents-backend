@@ -45,7 +45,7 @@ export class StellarService implements OnModuleInit {
     const networkName = this.config.get<string>('STELLAR_NETWORK', 'testnet');
 
     this.rpcClient = new SorobanRpc.Server(rpcUrl, { allowHttp: true });
-    this.contractId = this.config.get<string>('SOROBANLARD_CONTRACT_ID');
+    this.contractId = this.config.get<string>('STELLARTALENTS_CONTRACT_ID');
     this.networkPassphrase =
       networkName === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET;
 

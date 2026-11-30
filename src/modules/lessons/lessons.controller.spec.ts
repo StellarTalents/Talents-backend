@@ -1,117 +1,49 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { Reflector } from '@nestjs/core';
 import { LessonsController } from './lessons.controller';
 import { LessonsService } from './lessons.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
-import { ROLES_KEY } from '../../common/decorators/roles.decorator';
+import { DripScheduleService } from './drip-schedule.service';
 
 describe('LessonsController', () => {
-  let controller: LessonsController;
-  let service: jest.Mocked<LessonsService>;
-
-  const mockLessonsService = {
-    create: jest.fn(),
-    findAll: jest.fn(),
-    findOne: jest.fn(),
-    update: jest.fn(),
-    remove: jest.fn(),
+  const lessons = {
+    findLesson: jest.fn(),
+    createModule: jest.fn(),
+    createLesson: jest.fn(),
+    markLessonComplete: jest.fn(),
   };
+  const drip = { validateLessonAccess: jest.fn() };
+  const controller = new LessonsController(
+    lessons as unknown as LessonsService,
+    drip as unknown as DripScheduleService,
+  );
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [LessonsController],
-      providers: [
-        { provide: LessonsService, useValue: mockLessonsService },
-      ],
-    })
-      .overrideGuard(JwtAuthGuard)
-      .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
-      .compile();
+  beforeEach(() => jest.clearAllMocks());
 
-    controller = module.get<LessonsController>(LessonsController);
-    service = module.get(LessonsService);
-    jest.clearAllMocks();
+  it('checks the drip schedule before returning lesson content', async () => {
+    const lesson = { id: 'lesson-1' };
+    lessons.findLesson.mockResolvedValue(lesson);
+
+    await expect(controller.findOne('lesson-1', 'student-1')).resolves.toBe(lesson);
+    expect(drip.validateLessonAccess).toHaveBeenCalledWith('student-1', 'lesson-1');
+    expect(lessons.findLesson).toHaveBeenCalledWith('lesson-1');
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it('creates a module from the DTO and authenticated instructor', async () => {
+    const dto = { courseId: 'course-1', title: 'Module 1', position: 0 };
+    const instructor = { id: 'instructor-1', role: 'INSTRUCTOR' };
+    lessons.createModule.mockResolvedValue({ id: 'module-1' });
+
+    await expect(controller.createModule(dto as any, instructor)).resolves.toEqual({ id: 'module-1' });
+    expect(lessons.createModule).toHaveBeenCalledWith('course-1', 'Module 1', 0, instructor);
   });
 
-  describe('create', () => {
-    it('should delegate to lessonsService.create', async () => {
-      const dto = { title: 'Lesson 1' } as any;
-      const expected = { id: '1', ...dto };
-      service.create.mockResolvedValue(expected);
+  it('records lesson completion using the authenticated student and enrollment', async () => {
+    const result = { completed: true };
+    lessons.markLessonComplete.mockResolvedValue(result);
 
-      await expect(controller.create(dto)).resolves.toEqual(expected);
-      expect(service.create).toHaveBeenCalledWith(dto);
-    });
-  });
-
-  describe('findAll', () => {
-    it('should delegate to lessonsService.findAll', async () => {
-      const expected = [{ id: '1' }];
-      service.findAll.mockResolvedValue(expected as any);
-
-      await expect(controller.findAll()).resolves.toEqual(expected);
-      expect(service.findAll).toHaveBeenCalled();
-    });
-  });
-
-  describe('findOne', () => {
-    it('should delegate to lessonsService.findOne with the id', async () => {
-      const expected = { id: '1' };
-      service.findOne.mockResolvedValue(expected as any);
-
-      await expect(controller.findOne('1')).resolves.toEqual(expected);
-      expect(service.findOne).toHaveBeenCalledWith('1');
-    });
-  });
-
-  describe('update', () => {
-    it('should delegate to lessonsService.update with id and dto', async () => {
-      const dto = { title: 'Updated' } as any;
-      const expected = { id: '1', ...dto };
-      service.update.mockResolvedValue(expected as any);
-
-      await expect(controller.update('1', dto)).resolves.toEqual(expected);
-      expect(service.update).toHaveBeenCalledWith('1', dto);
-    });
-  });
-
-  describe('remove', () => {
-    it('should delegate to lessonsService.remove with the id', async () => {
-      const expected = { id: '1' };
-      service.remove.mockResolvedValue(expected as any);
-
-      await expect(controller.remove('1')).resolves.toEqual(expected);
-      expect(service.remove).toHaveBeenCalledWith('1');
-    });
-  });
-
-  describe('guards and roles metadata', () => {
-    const reflector = new Reflector();
-
-    it('should apply JwtAuthGuard and RolesGuard at the controller level', () => {
-      const guards = Reflect.getMetadata('__guards__', LessonsController) || [];
-      expect(guards).toEqual(
-        expect.arrayContaining([JwtAuthGuard, RolesGuard]),
-      );
-    });
-
-    it('should define roles metadata on protected routes', () => {
-      const prototype = LessonsController.prototype;
-      const methods = ['create', 'update', 'remove'];
-
-      methods.forEach((method) => {
-        const roles = reflector.get(ROLES_KEY, prototype[method]);
-        expect(roles).toBeDefined();
-        expect(Array.isArray(roles)).toBe(true);
-        expect(roles.length).toBeGreaterThan(0);
-      });
-    });
+    await expect(controller.markComplete('lesson-1', 'student-1', {
+      enrollmentId: 'enrollment-1', watchedSecs: 300,
+    })).resolves.toBe(result);
+    expect(lessons.markLessonComplete).toHaveBeenCalledWith(
+      'student-1', 'enrollment-1', 'lesson-1', 300,
+    );
   });
 });

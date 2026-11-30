@@ -41,10 +41,7 @@ describe('EnrollmentRestoreController (Issue #205) - Unit Tests for Endpoints', 
 
   describe('EnrollmentRestoreController.restore', () => {
     it('should restore enrollments successfully', async () => {
-      const dto: RestoreEnrollmentsDto = {
-        backupId: 'backup-1',
-        enrollments: [],
-      };
+      const dto: RestoreEnrollmentsDto = { enrollments: [] };
 
       mockService.restore.mockResolvedValue({ id: 'restore-1', ...dto });
 
@@ -53,11 +50,9 @@ describe('EnrollmentRestoreController (Issue #205) - Unit Tests for Endpoints', 
       expect(mockService.restore).toHaveBeenCalledWith('admin-1', dto);
     });
 
-    it('should reject restore with missing backupId', async () => {
-      const dto: RestoreEnrollmentsDto = {
-        enrollments: [],
-      };
-
+    it('propagates validation errors raised by the restore service', async () => {
+      const dto: RestoreEnrollmentsDto = { enrollments: [] };
+      mockService.restore.mockRejectedValue(new BadRequestException('At least one enrollment is required'));
       await expect(controller.restore('admin-1', dto)).rejects.toThrow(BadRequestException);
     });
   });
@@ -88,10 +83,10 @@ describe('EnrollmentRestoreController (Issue #205) - Unit Tests for Endpoints', 
       expect(mockService.getReport).toHaveBeenCalledWith('report-1');
     });
 
-    it('should throw NotFoundException for non-existent report', async () => {
-      mockService.getReport.mockResolvedValue(null);
+    it('should throw NotFoundException for non-existent report', () => {
+      mockService.getReport.mockReturnValue(null);
 
-      await expect(controller.getReport('nonexistent')).rejects.toThrow(NotFoundException);
+      expect(() => controller.getReport('nonexistent')).toThrow(NotFoundException);
     });
   });
 });
